@@ -7,6 +7,7 @@
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
     "build:single": "tsc --noEmit && vite build --mode single",
+    "build:android": "npm run build && android/gradlew -p android assembleRelease",
     "preview": "vite preview",
     "test": "vitest run"
   },

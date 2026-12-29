@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="tinta">#221c2b</color>
+    <color name="ambar">#f2b72c</color>
+    <style name="Destripa" parent="android:Theme.Material.NoActionBar">
+        <item name="android:windowBackground">@color/tinta</item>
+        <item name="android:statusBarColor">@color/tinta</item>
+        <item name="android:navigationBarColor">@color/tinta</item>
+    </style>
+</resources>

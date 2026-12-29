@@ -3,3 +3,9 @@ dist
 dist-single
 __pycache__
 .venv
+android/build
+android/.gradle
+android/local.properties
+# Nunca subir la clave de firma
+*.jks
+firma.properties

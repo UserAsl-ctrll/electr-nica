@@ -18,6 +18,7 @@ npm run dev            # desarrollo
 npm test               # motor, contenido y robustez
 npm run build          # web estática en dist/
 npm run build:single   # un único HTML en dist-single/
+npm run build:android  # APK en android/build/outputs/apk/release/
 ```
 
 No hay servidor, cuentas ni base de datos. El progreso se guarda en el navegador de cada persona: si borra los datos del sitio, lo pierde.
@@ -60,6 +61,20 @@ python -m venv .venv && .venv/bin/pip install -r requirements.txt
 ```
 
 Los borradores se guardan en `$RENDER_TMP` (por defecto `/tmp/destripa-render`). `build.py` también escribe `src/assets/puntos.json`, con el lugar de cada práctica en la foto, calculado desde el modelo.
+
+## Android
+
+`android/` es un contenedor nativo mínimo: una sola clase Java, sin librerías ni permisos (tampoco internet). Muestra la misma web de `dist/`, que viaja dentro del APK, así que no hay nada que mantener por duplicado. `src/ui/native.ts` y `MainActivity.java` se reparten copiar, guardar e imprimir.
+
+Para compilar hacen falta JDK 17 o posterior y `ANDROID_HOME` con `platforms;android-36` y `build-tools;36.0.0`. La firma se lee del archivo que indique `DESTRIPA_FIRMA` (o `android/firma.properties`):
+
+```
+storeFile=destripa.jks
+alias=destripa
+password=…
+```
+
+La clave no está en el repositorio. Sin ella el APK sale sin firmar, y Android solo acepta actualizaciones firmadas con la misma clave: si se pierde, hay que desinstalar la app y se borra el progreso. Sube `versionCode` en `android/build.gradle` en cada entrega.
 
 ## Fiabilidad del simulador
 

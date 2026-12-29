@@ -7,10 +7,8 @@ import { resume, type DeviceInfo } from '../practices'
 import type { Practice } from '../practices/types'
 import { useProgress } from '../progress/store'
 import { Board } from './Board'
+import { canExport, copyText, printPage, saveText } from './native'
 import { macroPhoto, PartPhoto } from './photos'
-
-/** Dentro de un visor incrustado, el navegador bloquea imprimir y descargar. */
-const framed = window.self !== window.top
 
 export function Sheet({ practice, device }: { practice: Practice; device: DeviceInfo }) {
   const solved = useProgress()[practice.id]?.solved
@@ -35,14 +33,7 @@ export function Sheet({ practice, device }: { practice: Practice; device: Device
     )
 
   const copy = (what: string, text: string) =>
-    navigator.clipboard.writeText(text).then(() => setCopied(`${what} en el portapapeles.`), () => setCopied('El navegador no deja copiar. Selecciona el texto a mano.'))
-  const download = () => {
-    const a = document.createElement('a')
-    a.href = URL.createObjectURL(new Blob([data.spice], { type: 'text/plain' }))
-    a.download = `${practice.id}.cir`
-    a.click()
-    URL.revokeObjectURL(a.href)
-  }
+    copyText(text).then(() => setCopied(`${what} en el portapapeles.`), () => setCopied('El navegador no deja copiar. Selecciona el texto a mano.'))
 
   return (
     <main className="page sheet" data-device={device.id}>
@@ -52,7 +43,7 @@ export function Sheet({ practice, device }: { practice: Practice; device: Device
       <img className="macro" src={macroPhoto(practice.id)} width={800} height={500} alt="" />
       <div className="row actions">
         <button type="button" className="btn strong" onClick={() => copy('Hoja copiada', sheetText(`${practice.piece}: ${practice.skill}`, data, practice.real))}>Copiar hoja</button>
-        {!framed && <button type="button" className="btn" onClick={() => window.print()}>Imprimir o guardar en PDF</button>}
+        {canExport && <button type="button" className="btn" onClick={() => printPage(practice.piece)}>Imprimir o guardar en PDF</button>}
         <span role="status">{copied}</span>
       </div>
       <div className="plan"><Board circuit={data.circuit} /></div>
@@ -89,7 +80,7 @@ export function Sheet({ practice, device }: { practice: Practice; device: Device
         <pre>{data.spice}</pre>
         <div className="row">
           <button type="button" className="btn" onClick={() => copy('Circuito copiado', data.spice)}>Copiar</button>
-          {!framed && <button type="button" className="btn" onClick={download}>Descargar .cir</button>}
+          {canExport && <button type="button" className="btn" onClick={() => saveText(`${practice.id}.cir`, data.spice)}>Descargar .cir</button>}
         </div>
       </section>
     </main>

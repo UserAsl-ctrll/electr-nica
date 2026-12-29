@@ -1,4 +1,5 @@
 import { useEffect, useSyncExternalStore } from 'react'
+import logo from '../assets/logo.svg'
 import { DEVICES, findPractice, PRACTICES } from '../practices'
 import { isDue, useProgress } from '../progress/store'
 import { Home } from './Home'
@@ -35,7 +36,7 @@ export function App() {
   return (
     <>
       <header className="top">
-        <a href="#consola" className="brand">Destripa</a>
+        <a href="#consola" className="brand"><img src={logo} alt="" width={36} height={36} />Destripa</a>
         <a href="#cuaderno" className="book" aria-current={hash === 'cuaderno' ? 'page' : undefined}>
           Cuaderno{due > 0 && <span>{due} {due === 1 ? 'repaso' : 'repasos'}</span>}
         </a>

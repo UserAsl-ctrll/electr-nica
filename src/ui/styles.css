@@ -47,6 +47,7 @@ sub { font-size: 0.72em; line-height: 0; }
 .top { display: flex; justify-content: space-between; align-items: center; background: var(--ink); color: #fff; padding: 0 24px; min-height: 56px; }
 .top a { text-decoration: none; min-height: 44px; display: inline-flex; align-items: center; gap: 10px; }
 .top .brand { font: 900 22px var(--title); font-stretch: 145%; }
+.top .brand img { filter: invert(1); margin: 0 -4px 0 -8px; }
 .top .book { font-weight: 650; }
 .top .book:hover, .top .book[aria-current] { text-decoration: underline; text-underline-offset: 6px; text-decoration-thickness: 2px; }
 .top .book span { background: #f2b72c; color: var(--ink); border-radius: 4px; padding: 1px 8px; font-size: 15px; }

@@ -1,0 +1,36 @@
+plugins { id 'com.android.application' version '8.13.2' }
+
+// La clave de firma no está en el repositorio: ver «Android» en el README.
+def keys = new Properties()
+def keyFile = file(System.getenv('DESTRIPA_FIRMA') ?: 'firma.properties')
+if (keyFile.exists()) keyFile.withInputStream { keys.load(it) }
+
+android {
+    namespace 'app.destripa'
+    compileSdk 36
+    defaultConfig {
+        applicationId 'app.destripa'
+        minSdk 26
+        targetSdk 36
+        versionCode 1
+        versionName '1.0'
+    }
+    // La web compilada (npm run build) viaja dentro de la app.
+    sourceSets.main.assets.srcDirs = ['../dist']
+    signingConfigs {
+        if (keyFile.exists()) release {
+            storeFile new File(keyFile.absoluteFile.parentFile, keys.storeFile)
+            storePassword keys.password
+            keyAlias keys.alias
+            keyPassword keys.password
+        }
+    }
+    buildTypes.release {
+        signingConfig signingConfigs.findByName('release')
+        minifyEnabled false
+    }
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+}
