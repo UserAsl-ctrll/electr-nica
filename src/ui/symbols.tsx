@@ -11,6 +11,8 @@ const SHAPES: Partial<Record<Kind, (part: Part) => React.ReactNode>> = {
   LED: () => (<><path d="M-40 0H-11M11 0H40M11 -12V12M0 -15l7 -9m-5 1l5 -1l0 5M9 -13l7 -9m-5 1l5 -1l0 5" /><path d="M-11 -12L11 0L-11 12Z" className="solid" /></>),
   PD: () => (<><path d="M-40 0H-11M11 0H40M11 -12V12M7 -24l-7 9m5 -1l-5 1l0 -5M17 -22l-7 9m5 -1l-5 1l0 -5" /><path d="M-11 -12L11 0L-11 12Z" className="solid" /></>),
   NMOS: () => (<><path d="M-40 0H-8M-8 -14V14M0 -18V-8M0 -5V5M0 8V18M0 -13H20V-40M0 13H20V40M0 0H20V13" /><path d="M2 0l9 -5v10z" className="solid" /></>),
+  PMOS: () => (<><path d="M-40 0H-8M-8 -14V14M0 -18V-8M0 -5V5M0 8V18M0 -13H20V-40M0 13H20V40M0 0H20V-13" /><path d="M15 0l-9 -5v10z" className="solid" /></>),
+  LINE: () => (<><path d="M-60 0H-40M40 0H60M-34 -9H34a6 9 0 0 1 0 18H-34a6 9 0 0 1 0 -18M34 -9a6 9 0 0 0 0 18" /></>),
   NPN: () => (<><path d="M-40 0H-4M-4 -15V15M-4 -6L20 -20V-40M-4 6L20 20V40" /><path d="M18 19l-10 -1l5 -8z" className="solid" /></>),
   OA: () => (<><path d="M-60 -20H-38M-60 20H-38M38 0H60M-38 -40V40L38 0Z" /><path d="M-32 -20h10M-32 20h10M-27 15v10" /></>),
   LDO: () => (<><path d="M-60 0H-40M40 0H60M0 20V40" /><rect x={-40} y={-20} width={80} height={40} /></>),

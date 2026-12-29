@@ -1,44 +1,50 @@
 /** Portada: un aparato abierto. Cada pieza lleva a su práctica. */
 import { useLayoutEffect, useRef, useState } from 'react'
 import { DEVICES, type DeviceInfo } from '../practices'
-import type { DeviceId, Practice } from '../practices/types'
+import type { Practice } from '../practices/types'
 import { statusOf, useProgress } from '../progress/store'
-import { Consola } from './art/Consola'
-import { Dron } from './art/Dron'
-import { Gafas } from './art/Gafas'
-import { Vga } from './art/Vga'
+import { devicePhoto, SPOTS } from './photos'
 
-const ART: Record<DeviceId, () => React.ReactNode> = { consola: Consola, vga: Vga, dron: Dron, gafas: Gafas }
 const STATUS = { pendiente: 'Por reparar', reparado: 'Reparado', dominado: 'Dominado' }
 
-/** Reparte las etiquetas a los lados, cerca de su pieza, para que las líneas no se crucen. */
-function sides(ps: Practice[]) {
-  const byX = [...ps].sort((a, b) => a.spot[0] - b.spot[0])
+type Point = [number, number]
+const side = (a: Point, b: Point, c: Point) => Math.sign((b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0]))
+const cross = (a: Point, b: Point, c: Point, d: Point) => side(a, b, c) !== side(a, b, d) && side(c, d, a) !== side(c, d, b)
+
+/** Reparte las etiquetas a los lados, cerca de su pieza, y las ordena para que las líneas no se crucen. */
+function sides(ps: Practice[], spot: (p: Practice) => Point) {
+  const byX = [...ps].sort((a, b) => spot(a)[0] - spot(b)[0])
   const half = Math.ceil(ps.length / 2)
-  const byY = (a: Practice, b: Practice) => a.spot[1] - b.spot[1]
-  return { left: byX.slice(0, half).sort(byY), right: byX.slice(half).sort(byY) }
+  const order = (list: Practice[], x: number) => {
+    const out = [...list].sort((a, b) => spot(a)[1] - spot(b)[1])
+    const tag = (i: number): Point => [x, (i + 0.5) / out.length]
+    for (let n = 0; n < out.length; n++)
+      for (let i = 0; i + 1 < out.length; i++)
+        if (cross(tag(i), spot(out[i]), tag(i + 1), spot(out[i + 1]))) [out[i], out[i + 1]] = [out[i + 1], out[i]]
+    return out
+  }
+  return { left: order(byX.slice(0, half), -0.1), right: order(byX.slice(half), 1.1) }
 }
 
 export function Home({ device }: { device: DeviceInfo }) {
   const progress = useProgress()
   const stage = useRef<HTMLDivElement>(null)
-  const art = useRef<SVGSVGElement>(null)
+  const art = useRef<HTMLImageElement>(null)
   const tags = useRef(new Map<string, HTMLAnchorElement>())
   const [lines, setLines] = useState<{ id: string; d: string }[]>([])
   const [hot, setHot] = useState<string | null>(null)
-  const { left, right } = sides(device.practices)
+  const { left, right } = sides(device.practices, (p) => SPOTS[device.id][p.id])
   const next = device.practices.find((p) => !progress[p.id]?.solved)
-  const Art = ART[device.id]
 
   useLayoutEffect(() => {
     const draw = () => {
       if (!stage.current || !art.current) return
       const s = stage.current.getBoundingClientRect()
-      const m = art.current.getScreenCTM()
-      if (!m) return
+      const photo = art.current.getBoundingClientRect()
       setLines(
         device.practices.map((p) => {
-          const spot = new DOMPoint(...p.spot).matrixTransform(m)
+          const [u, v] = SPOTS[device.id][p.id]
+          const spot = { x: photo.left + u * photo.width, y: photo.top + v * photo.height }
           const tag = tags.current.get(p.id)!.getBoundingClientRect()
           const onLeft = tag.left + tag.width / 2 < spot.x
           const x = (onLeft ? tag.right : tag.left) - s.left
@@ -85,12 +91,10 @@ export function Home({ device }: { device: DeviceInfo }) {
       </div>
       <div className="stage" ref={stage}>
         <ul className="tags left">{left.map(tag)}</ul>
-        <svg ref={art} className="art" viewBox="40 0 720 575" role="img" aria-label={`Dibujo de ${device.name.toLowerCase()} por dentro`}>
-          <Art />
-        </svg>
+        <img ref={art} className="art" src={devicePhoto(device.id)} width={1600} height={1240} alt={`${device.name} por dentro`} />
         <ul className="tags right">{right.map(tag)}</ul>
         <svg className="lines" aria-hidden="true">
-          {lines.map((l) => <path key={l.id} d={l.d} className={hot === l.id ? 'hot' : ''} />)}
+          {lines.map((l) => <g key={l.id} className={hot === l.id ? 'hot' : ''}><path d={l.d} className="halo" /><path d={l.d} /></g>)}
           {lines.map((l) => {
             const [x, y] = l.d.split('L')[1].split(' ').map(Number)
             return (
@@ -107,6 +111,7 @@ export function Home({ device }: { device: DeviceInfo }) {
           const n = d.practices.filter((p) => progress[p.id]?.solved).length
           return (
             <a key={d.id} href={`#${d.id}`} data-device={d.id} aria-current={d === device ? 'page' : undefined}>
+              <img src={devicePhoto(d.id)} alt="" width={1600} height={1240} />
               <b>{d.name}</b>
               <span>{n} de {d.practices.length} reparados</span>
             </a>

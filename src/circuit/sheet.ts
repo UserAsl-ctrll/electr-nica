@@ -1,5 +1,5 @@
 /** Hoja de montaje: la lista de compra, las conexiones y las medidas que deben salir en la mesa. */
-import { CATALOG, isBox, LEDS, MOSFETS } from './catalog'
+import { CATALOG, isBox, LEDS, MOSFETS, PMOSFETS, SCHOTTKYS } from './catalog'
 import { capCode, colorBands, fmt } from './format'
 import { compile, unitOf, type Report } from './run'
 import type { Circuit, Part } from './types'
@@ -9,6 +9,7 @@ const PIN_NAMES: Partial<Record<Part['kind'], Record<string, string>>> = {
   LED: { a: 'ánodo (pata larga)', k: 'cátodo (pata corta)' },
   PD: { a: 'ánodo', k: 'cátodo' },
   NMOS: { g: 'puerta', d: 'drenador', s: 'surtidor' },
+  PMOS: { g: 'puerta', d: 'drenador', s: 'surtidor' },
   NPN: { b: 'base', c: 'colector', e: 'emisor' },
   OA: { p: 'entrada +', n: 'entrada −', o: 'salida' },
   LDO: { i: 'entrada', o: 'salida', g: 'masa' },
@@ -30,6 +31,7 @@ export function partValue(p: Part): string {
 }
 
 export interface BomLine {
+  part: Part
   refs: string[]
   name: string
   value: string
@@ -47,10 +49,11 @@ function note(p: Part): string {
       const code = capCode(p.value!)
       return code ? `Cerámico, 25 V o más. Marcado ${code}` : 'Electrolítico, 25 V o más. La raya marca el negativo'
     }
-    case 'L': return 'Corriente de saturación de 4 A o más'
-    case 'D': return 'Schottky, 40 V y 3 A'
+    case 'L': return `Corriente de saturación de ${p.p?.isat ?? 4} A o más`
+    case 'D': return SCHOTTKYS[p.model ?? 'SS34'].note
     case 'LED': return `Cae ${fmt(LEDS[p.model ?? 'rojo'].vf, 'V')} al encenderse`
     case 'NMOS': return MOSFETS[p.model ?? 'AO3400'].note
+    case 'PMOS': return PMOSFETS[p.model ?? 'AO3401'].note
     case 'NPN': return '40 V, 200 mA. Equivale al 2N3904'
     case 'OA': return 'Rail a rail, alimentado a 3,3 V (por ejemplo MCP6002)'
     case 'LDO': return '3,3 V fijos, 500 mA, baja caída'
@@ -62,7 +65,7 @@ export function sheet(circuit: Circuit, report: Report) {
   const bom = new Map<string, BomLine>()
   for (const p of circuit.parts) {
     if (p.kind === 'GND' || p.kind === 'RAIL' || isBox(p.kind)) continue
-    const line: BomLine = { refs: [p.id], name: p.label ?? CATALOG[p.kind].name, value: partValue(p), note: note(p) }
+    const line: BomLine = { part: p, refs: [p.id], name: p.label ?? CATALOG[p.kind].name, value: partValue(p), note: note(p) }
     const key = `${line.name}|${line.value}`
     const same = bom.get(key)
     if (same) same.refs.push(p.id)

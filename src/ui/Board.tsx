@@ -61,7 +61,7 @@ function PartView({ part, run }: { part: Part; run?: Run }) {
   }
   const glow = part.kind === 'LED' && run ? Math.min(1, Math.sqrt(run.usage[part.id].iAvg / 0.01)) : 0
   const upright = (part.rot ?? 0) % 2 === 1
-  const three = part.kind === 'NMOS' || part.kind === 'NPN'
+  const three = ['NMOS', 'PMOS', 'NPN'].includes(part.kind)
   const big = part.kind === 'OA' || part.kind === 'LDO'
   const value = partValue(part)
   const [tx, ty, anchor] = three ? [(part.x + 2) * G - 6, part.y * G - 2, 'start'] as const

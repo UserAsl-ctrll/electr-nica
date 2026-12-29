@@ -1,5 +1,5 @@
 import { fmt } from '../circuit/format'
-import { C, DOWN, GND, LDO, R, button, chip, ground, input, led, pin, rail } from './kit'
+import { C, D, DOWN, GND, LDO, R, button, chip, ground, input, led, load, pin, rail } from './kit'
 import type { Practice } from './types'
 
 export const consola: Practice[] = [
@@ -8,7 +8,6 @@ export const consola: Practice[] = [
     title: 'El LED que se quema al encender',
     piece: 'LED de encendido',
     skill: 'Calcular la resistencia de un LED',
-    spot: [213, 432],
     brief:
       'Alguien ha conectado el LED directo a la salida del ESP32. Enciende la placa y mira qué pasa. Después arréglalo para que luzca bien sin forzar el LED ni el pin.',
     start: {
@@ -49,7 +48,6 @@ export const consola: Practice[] = [
     title: 'El botón que se pulsa solo',
     piece: 'Botones',
     skill: 'Fijar el nivel de una entrada con un pull-up',
-    spot: [407, 480],
     brief:
       'Al pulsar, la entrada baja a 0 V y el ESP32 lo ve. Al soltar, la entrada no está conectada a nada: queda flotando y el chip lee pulsaciones que nadie ha hecho. Dale un nivel fijo.',
     start: {
@@ -92,7 +90,6 @@ export const consola: Practice[] = [
     title: 'Medir la batería sin gastarla',
     piece: 'Batería',
     skill: 'Diseñar un divisor de tensión',
-    spot: [560, 452],
     brief:
       'La consola debe mostrar cuánta batería queda. La batería llega a 4,2 V y el conversor del ESP32 solo mide hasta 3,1 V. Además, este circuito está siempre conectado, así que no puede gastar casi nada.',
     start: {
@@ -142,7 +139,6 @@ export const consola: Practice[] = [
     title: '4,2 V directos matan el ESP32',
     piece: 'Regulador',
     skill: 'Elegir entre divisor y regulador para alimentar',
-    spot: [331, 384],
     brief:
       'Muchos esquemas que circulan por redes llevan la batería directa al ESP32. El chip admite entre 3,0 y 3,6 V, y su consumo salta de 1 a 300 mA cuando transmite. Dale una alimentación que aguante los dos casos.',
     start: {
@@ -192,7 +188,6 @@ export const consola: Practice[] = [
     title: 'Se reinicia al encender el WiFi',
     piece: 'Módulo ESP32',
     skill: 'Dimensionar un condensador de desacoplo',
-    spot: [258, 268],
     brief:
       'La tensión media es perfecta, pero cada vez que la radio arranca el consumo salta 300 mA en un microsegundo. El regulador y sus pistas tardan en reaccionar, la tensión cae por debajo de 3 V y el chip se reinicia.',
     start: {
@@ -236,6 +231,95 @@ export const consola: Practice[] = [
       return {
         text: `Un chip pide ${i} mA durante ${t} µs antes de que el regulador reaccione. ¿Qué condensador hace falta para que la tensión baje solo ${fmt(dv, 'V')}?`,
         answer: c, unit: 'F', why: `${i} mA · ${t} µs / ${fmt(dv, 'V')} = ${fmt(c, 'F')}`,
+      }
+    },
+  },
+  {
+    id: 'bicolor',
+    title: 'De dos colores solo luce uno',
+    piece: 'Indicador de carga',
+    skill: 'Alimentar varios LED en paralelo',
+    brief:
+      'El indicador de carga lleva un LED rojo y otro verde que deben lucir a la vez. Para ahorrar una pieza, alguien los puso en paralelo con una sola resistencia. El verde no se enciende. Consigue que los dos luzcan parecido.',
+    start: {
+      parts: [
+        rail('V1', 9, 4, { label: 'USB', value: 5, p: { imax: 0.5 } }),
+        led('LED1', 17, 12, { ...DOWN, model: 'rojo' }), led('LED2', 25, 12, { ...DOWN, model: 'verde' }),
+        { id: 'R1', kind: 'R', x: 13, y: 6, value: 330, fixed: true }, ground('G1', 17, 16), ground('G2', 25, 16),
+      ],
+      wires: [['V1.o', 'R1.a'], ['R1.b', 'LED1.a'], ['LED1.a', 'LED2.a'], ['LED1.k', 'G1.g'], ['LED2.k', 'G2.g']],
+    },
+    tray: ['R'],
+    bench: {
+      scenarios: [{ name: 'Cargando' }],
+      checks: [
+        { label: 'Corriente del LED rojo', measure: { i: 'LED1' }, min: 0.003, max: 0.008 },
+        { label: 'Corriente del LED verde', measure: { i: 'LED2' }, min: 0.003, max: 0.008 },
+      ],
+    },
+    probe: 'LED1.a',
+    idea: [
+      'Dos piezas en paralelo comparten la misma tensión. El LED rojo la fija en 1,9 V, y con esa tensión el verde, que necesita 3 V, no llega a conducir.',
+      'Ocurre lo mismo, en menor medida, con dos LED iguales: siempre hay uno que se enciende un poco antes, se lleva más corriente, se calienta y todavía se lleva más. Cada rama necesita su propia resistencia.',
+    ],
+    formulas: [{ f: 'R_n = (V − V_LED) / I', d: 'Una cuenta para cada LED, con su propia caída.' }],
+    hints: [
+      'Mide la tensión en el ánodo de los dos LED: es la misma. ¿Puede encenderse el verde con ella?',
+      'Quita el cable que une los dos ánodos y pon una resistencia nueva desde el USB hasta el verde.',
+      'Rojo: (5 − 1,9) / 5,5 mA ≈ 560 Ω. Verde: (5 − 3) / 5 mA = 390 Ω.',
+    ],
+    real: 'El ojo no ve todos los colores igual: a la misma corriente, un LED verde moderno parece mucho más brillante que uno rojo. Lo normal es ajustar cada resistencia a ojo después de calcularla.',
+    solution: {
+      cut: [['LED1.a', 'LED2.a']], set: { R1: { value: 560 } }, add: [R('R2', 20, 6, { value: 390 })],
+      wires: [['V1.o', 'R2.a'], ['R2.b', 'LED2.a']],
+    },
+    exam: (pick) => {
+      const n = pick([2, 3])
+      const i = pick([5, 10, 15])
+      const r = (12 - n * 3) / (i / 1000)
+      return {
+        text: `Pones ${n} LED blancos de 3 V en serie, con ${i} mA, desde 12 V. ¿Qué resistencia hace falta?`,
+        answer: r, unit: 'Ω', tol: 0.06, why: `(12 − ${n} · 3) V / ${i} mA = ${fmt(r, 'Ω')}`,
+      }
+    },
+  },
+  {
+    id: 'polaridad',
+    title: 'Alguien puso la batería al revés',
+    piece: 'Conector de batería',
+    skill: 'Proteger contra la inversión de polaridad',
+    brief:
+      'Los cables de las baterías baratas vienen a veces con los colores cambiados. Con la batería invertida, la consola recibe −4,2 V y muere al instante. Protégela sin perder demasiada tensión en el uso normal.',
+    start: {
+      parts: [rail('V1', 9, 5, { label: 'Batería', value: 3.7, p: { imax: 2 } }), load('X1', 23, 10, { ...DOWN, value: 12, label: 'Consola' }), ground('G1', 23, 15)],
+      wires: [['V1.o', 'X1.a'], ['X1.b', 'G1.g']],
+    },
+    tray: ['D', 'R'],
+    bench: {
+      scenarios: [{ name: 'Bien puesta' }, { name: 'Al revés', set: { V1: { value: -4.2 } } }],
+      checks: [
+        { label: 'Tensión en uso normal', measure: { v: 'X1.a' }, min: 3.2, in: ['Bien puesta'] },
+        { label: 'Tensión con la batería al revés', measure: { v: 'X1.a' }, min: -0.1, max: 0.1, in: ['Al revés'] },
+      ],
+    },
+    probe: 'X1.a',
+    idea: [
+      'Un diodo deja pasar la corriente en un solo sentido, como una válvula. En serie con la batería, si la polaridad es correcta conduce, y si está invertida corta.',
+      'El precio es su caída de tensión: unos 0,7 V en un diodo normal y unos 0,35 V en un Schottky. Con una batería de 3,7 V esa diferencia decide si el aparato funciona.',
+    ],
+    formulas: [
+      { f: 'V_consola = V_bat − V_diodo', d: 'V_diodo ≈ 0,35 V en un Schottky a 300 mA.' },
+      { f: 'P = V_diodo · I', d: 'Energía que se pierde siempre en la protección.' },
+    ],
+    hints: ['El diodo va en serie, en el camino de la corriente.', 'La punta del triángulo señala hacia donde puede ir la corriente: de la batería a la consola.', 'Prueba los dos modelos. Uno de ellos no está hecho para 300 mA.'],
+    real: 'Los aparatos buenos usan un MOSFET de canal P en vez del diodo: hace lo mismo y pierde 20 mV en lugar de 350.',
+    solution: { cut: [['V1.o', 'X1.a']], add: [D('D1', 16, 5, { model: 'SS34' })], wires: [['V1.o', 'D1.a'], ['D1.k', 'X1.a']] },
+    exam: (pick) => {
+      const i = pick([0.5, 1, 2])
+      const v = pick([0.35, 0.4, 0.7])
+      return {
+        text: `Un diodo de protección cae ${fmt(v, 'V')} y pasan ${fmt(i, 'A')}. ¿Cuánta potencia se pierde en él?`,
+        answer: v * i, unit: 'W', why: `${fmt(v, 'V')} · ${fmt(i, 'A')} = ${fmt(v * i, 'W')}`,
       }
     },
   },

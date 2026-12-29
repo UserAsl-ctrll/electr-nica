@@ -10,9 +10,10 @@ import { useProgress } from '../progress/store'
 import { Board, type Selection } from './Board'
 import { Exam } from './Exam'
 import { Inspector } from './Inspector'
+import { macroPhoto, PartPhoto } from './photos'
 import { Scope } from './Scope'
 import { Sub } from './Text'
-import { useBench } from './useBench'
+import { fresh, useBench } from './useBench'
 
 function range(c: Check): string {
   const u = unitOf(c)
@@ -87,6 +88,7 @@ export function Practice({ practice, device }: { practice: Data; device: DeviceI
     <main className="practice" data-device={device.id}>
       <header className="task">
         <a href={`#${device.id}`} className="back">{device.name}</a>
+        <img className="macro" src={macroPhoto(practice.id)} width={800} height={500} alt={`${practice.piece}, de cerca`} />
         <h1>{practice.title}</h1>
         <p>{practice.brief}</p>
       </header>
@@ -96,7 +98,7 @@ export function Practice({ practice, device }: { practice: Data; device: DeviceI
           <div className="tray" role="group" aria-label="Cajón de piezas">
             {practice.tray.map((k) => (
               <button key={k} type="button" onClick={() => setSelection({ part: bench.add(k) })}>
-                <span aria-hidden="true">+</span> {CATALOG[k].name}
+                <PartPhoto part={fresh(practice, k)} /> {CATALOG[k].name}
               </button>
             ))}
             {practice.tray.length === 0 && <span className="hint">Aquí no hacen falta piezas nuevas</span>}

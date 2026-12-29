@@ -1,40 +1,42 @@
 /** Ficha de la pieza elegida: valor, modelo, aspecto real y, con corriente, lo que está pasando en ella. */
 import { useEffect, useState } from 'react'
-import { CATALOG, isBox, MOSFETS } from '../circuit/catalog'
+import { CATALOG, isBox, MOSFETS, PMOSFETS, SCHOTTKYS } from '../circuit/catalog'
 import { capCode, colorBands, fmt, nearest, parseValue } from '../circuit/format'
 import type { Run } from '../circuit/run'
 import { partTitle } from '../circuit/sheet'
 import type { Part } from '../circuit/types'
 import type { Selection } from './Board'
+import { hasPhoto, PartPhoto } from './photos'
 import type { Bench } from './useBench'
 
-const PAINT: Record<string, string> = {
-  negro: '#1c1a1f', marrón: '#7a4524', rojo: '#d1302a', naranja: '#f08020', amarillo: '#f5cc2e', verde: '#2f9450',
-  azul: '#2f62c0', violeta: '#7d4fb0', gris: '#8b8d94', blanco: '#ffffff', oro: '#c79a3a', plata: '#c3c6cc',
+/** Con qué cara te la encontrarás en la mesa. */
+function RealLook({ part }: { part: Part }) {
+  const text = lookOf(part)
+  if (!hasPhoto(part)) return null
+  return (
+    <figure className="look">
+      <PartPhoto part={part} alt={`${CATALOG[part.kind].name} real`} />
+      {text && <figcaption>{text}</figcaption>}
+    </figure>
+  )
 }
 
-function RealLook({ part }: { part: Part }) {
-  if (part.kind === 'R' && part.value! >= 1) {
-    const bands = colorBands(part.value!)
-    return (
-      <figure className="look">
-        <svg viewBox="0 0 150 44" width={150} height={44} aria-hidden="true">
-          <path d="M0 22H150" stroke="#8b8d94" strokeWidth={4} />
-          <path d="M30 6h16l6 4h46l6-4h16a6 6 0 0 1 6 6v20a6 6 0 0 1-6 6h-16l-6-4H52l-6 4H30a6 6 0 0 1-6-6V12a6 6 0 0 1 6-6z" fill="#e3cfa4" stroke="#221c2b" strokeWidth={3} />
-          {bands.map((b, i) => (
-            <rect key={i} x={[33, 56, 74, 107][i]} y={i === 0 || i === 3 ? 7.5 : 11.5} width={9} height={i === 0 || i === 3 ? 29 : 21} fill={PAINT[b]} />
-          ))}
-        </svg>
-        <figcaption>{bands.slice(0, 3).join(', ')} y {bands[3]}</figcaption>
-      </figure>
-    )
+function lookOf(part: Part): string | null {
+  switch (part.kind) {
+    case 'R': {
+      if (part.value! < 1) return 'Resistencia de medida: plana, para mucha corriente.'
+      const bands = colorBands(part.value!)
+      return `Bandas: ${bands.slice(0, 3).join(', ')} y ${bands[3]}.`
+    }
+    case 'C': {
+      const code = capCode(part.value!)
+      return code ? `En la tuya leerás «${code}».` : 'Electrolítico: la franja marca el negativo.'
+    }
+    case 'D': return SCHOTTKYS[part.model ?? 'SS34'].note
+    case 'NMOS': return MOSFETS[part.model!].note
+    case 'PMOS': return PMOSFETS[part.model!].note
+    default: return null
   }
-  if (part.kind === 'C') {
-    const code = capCode(part.value!)
-    return <p className="hint">{code ? `En la pieza real leerás «${code}».` : 'De este tamaño suele ser electrolítico y tiene polaridad.'}</p>
-  }
-  if (part.kind === 'NMOS') return <p className="hint">{MOSFETS[part.model!].note}</p>
-  return null
 }
 
 function ValueField({ part, bench }: { part: Part; bench: Bench }) {

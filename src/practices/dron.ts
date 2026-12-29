@@ -1,5 +1,5 @@
 import { fmt } from '../circuit/format'
-import { C, D, DOWN, GND, L, NMOS, R, ground, input, load, motor, opamp, pin, rail, returnCurrent } from './kit'
+import { C, D, DOWN, GND, L, NMOS, R, ground, input, led, load, motor, opamp, pin, rail, returnCurrent } from './kit'
 import type { Practice } from './types'
 
 export const dron: Practice[] = [
@@ -8,7 +8,6 @@ export const dron: Practice[] = [
     title: 'Un pin no puede mover un motor',
     piece: 'Motor',
     skill: 'Controlar una carga grande con un MOSFET',
-    spot: [172, 150],
     brief:
       'El motor necesita casi 2 A y el pin del microcontrolador da 0,04 A. Pon un interruptor electrónico entre los dos. Ojo: durante el arranque el pin aún no manda y el motor tiene que quedarse quieto.',
     start: {
@@ -63,7 +62,6 @@ export const dron: Practice[] = [
     title: 'El MOSFET muere al apagar el motor',
     piece: 'Variador (ESC)',
     skill: 'Proteger un transistor de una carga inductiva',
-    spot: [268, 211],
     brief:
       'El motor ya gira y regulas su velocidad encendiendo y apagando el MOSFET 20 000 veces por segundo. En cada apagado aparece un pico que destruye el transistor, aunque la batería solo tenga 4,2 V. Míralo en el osciloscopio y elimínalo.',
     start: {
@@ -117,7 +115,6 @@ export const dron: Practice[] = [
     title: 'Rayas en el vídeo al acelerar',
     piece: 'Cámara FPV',
     skill: 'Diseñar un filtro LC de alimentación',
-    spot: [400, 502],
     brief:
       'Los motores meten 1 V de rizado a 20 kHz en la línea de 5 V y la cámara lo pinta como rayas. Limpia su alimentación sin robarle tensión: la cámara consume 300 mA.',
     start: {
@@ -172,7 +169,6 @@ export const dron: Practice[] = [
     title: 'Medir 20 A con una entrada de 3,3 V',
     piece: 'Placa de potencia',
     skill: 'Amplificar una señal pequeña con un operacional',
-    spot: [384, 205],
     brief:
       'Toda la corriente de los motores vuelve por una resistencia de 5 mΩ. A 20 A deja solo 100 mV, muy poco para medir bien. Amplifícala para aprovechar el rango del conversor.',
     start: {
@@ -228,7 +224,6 @@ export const dron: Practice[] = [
     title: 'De 16 V a 5 V sin quemar nada',
     piece: 'Conversor de 5 V (BEC)',
     skill: 'Diseñar un convertidor reductor',
-    spot: [401, 406],
     brief:
       'El receptor y la cámara piden 5 V y 1 A, pero la batería da 16 V. Un regulador lineal tiraría 11 W en calor. El conmutador ya alterna entre 16 V y 0 V: ajusta su ciclo y ponle el filtro que falta.',
     start: {
@@ -280,6 +275,107 @@ export const dron: Practice[] = [
       return {
         text: `Un reductor ideal baja ${vin} V a ${fmt(vout, 'V')}. ¿Qué ciclo de trabajo necesita, en %?`,
         answer: d, unit: '%', why: `${fmt(vout, 'V')} / ${vin} V = ${String(Math.round(d * 10) / 10).replace('.', ',')} %`,
+      }
+    },
+  },
+  {
+    id: 'interruptor-alto',
+    title: 'Apagar el vídeo desde el mando',
+    piece: 'Transmisor de vídeo',
+    skill: 'Cortar el positivo con un MOSFET de canal P',
+    brief:
+      'Quieres encender y apagar el vídeo con una señal de 3,3 V, y lo que hay que cortar es el cable positivo de 12 V: el equipo comparte masa con todo lo demás. Un transistor solo no basta.',
+    start: {
+      parts: [
+        rail('V1', 20, 4, { label: 'Batería', value: 12, p: { imax: 5 } }), load('X1', 25, 13, { ...DOWN, value: 24, label: 'Vídeo' }), ground('G1', 25, 17),
+        pin('P1', 9, 12, { label: 'Encender vídeo', value: 3.3, p: { rout: 25 } }), ground('G2', 14, 17),
+      ],
+      wires: [['X1.b', 'G1.g']],
+    },
+    tray: ['PMOS', 'NMOS', 'R'],
+    bench: {
+      scenarios: [{ name: 'Encendido' }, { name: 'Apagado', set: { P1: { value: 0 } } }],
+      checks: [
+        { label: 'Tensión del vídeo encendido', measure: { v: 'X1.a' }, min: 11.5, in: ['Encendido'] },
+        { label: 'Tensión del vídeo apagado', measure: { v: 'X1.a' }, max: 0.1, in: ['Apagado'] },
+      ],
+    },
+    probe: 'X1.a',
+    idea: [
+      'Un MOSFET de canal P funciona al revés que el de canal N: conduce cuando su puerta está varios voltios por debajo de su surtidor. Por eso sirve para cortar el positivo.',
+      'Su surtidor está a 12 V. Con la puerta a 0 V conduce, pero con la puerta a 3,3 V sigue 8,7 V por debajo y también conduce: el pin nunca podría apagarlo. Hace falta un segundo transistor que mueva la puerta entre 0 y 12 V.',
+    ],
+    formulas: [{ f: 'V_SG = V_S − V_G', d: 'El canal P conduce cuando esta diferencia supera su umbral, 1 V en el AO3401.' }],
+    hints: [
+      'Canal P entre la batería y el vídeo: surtidor a la batería, drenador al vídeo.',
+      'Una resistencia entre la puerta y la batería lo mantiene apagado mientras nadie haga nada.',
+      'Un MOSFET de canal N pequeño, gobernado por el pin, lleva esa puerta a masa para encender.',
+    ],
+    real: 'La puerta del AO3401 aguanta 12 V como máximo. Con una batería de 16 V hay que añadir otra resistencia para que no la reciba entera.',
+    solution: {
+      add: [{ id: 'Q1', kind: 'PMOS', x: 19, y: 9, model: 'AO3401' }, NMOS('Q2', 13, 12, { model: '2N7002' }), R('R1', 14, 6, { ...DOWN, value: 10e3 })],
+      wires: [['V1.o', 'Q1.s'], ['Q1.d', 'X1.a'], ['V1.o', 'R1.a'], ['R1.b', 'Q1.g'], ['Q2.d', 'Q1.g'], ['Q2.s', 'G2.g'], ['P1.o', 'Q2.g']],
+    },
+    exam: (pick) => {
+      const v = pick([12, 16, 24])
+      const r2 = pick([10, 22])
+      const r1 = pick([10, 22])
+      const g = (v * r1) / (r1 + r2)
+      return {
+        text: `En un canal P con ${v} V, la puerta va a la batería con ${r1} kΩ y a masa con ${r2} kΩ. ¿Cuánto vale la tensión entre surtidor y puerta?`,
+        answer: g, unit: 'V', why: `${v} · ${r1} / (${r1} + ${r2}) = ${fmt(g, 'V')}`,
+      }
+    },
+  },
+  {
+    id: 'alarma-bateria',
+    title: 'Aterrizar antes de que se caiga',
+    piece: 'Alarma de batería',
+    skill: 'Comparar una tensión con una referencia',
+    brief:
+      'Una batería de cuatro celdas por debajo de 14 V se daña y puede dejar el dron sin motores en pleno vuelo. Enciende el LED rojo cuando baje de ahí y mantenlo apagado el resto del tiempo.',
+    start: {
+      parts: [
+        rail('V1', 9, 4, { label: 'Batería', value: 14.6, p: { imax: 5 } }), rail('V2', 15, 13, { rot: 2, label: 'Referencia', value: 2.5, p: { imax: 0.01, rout: 1 } }),
+        opamp('U1', 20, 9), led('LED1', 27, 13, { ...DOWN, model: 'rojo' }), ground('G1', 27, 17), ground('G2', 9, 17),
+      ],
+      wires: [['V2.o', 'U1.p'], ['LED1.k', 'G1.g']],
+    },
+    tray: ['R'],
+    bench: {
+      scenarios: [{ name: 'A 14,6 V' }, { name: 'A 13,6 V', set: { V1: { value: 13.6 } } }],
+      checks: [
+        { label: 'LED apagado con 14,6 V', measure: { i: 'LED1' }, max: 0.0001, in: ['A 14,6 V'] },
+        { label: 'LED encendido con 13,6 V', measure: { i: 'LED1' }, min: 0.003, max: 0.015, in: ['A 13,6 V'] },
+        { label: 'Consumo de la medida', measure: { i: 'V1' }, max: 0.001 },
+      ],
+    },
+    probe: 'U1.n',
+    idea: [
+      'Sin realimentación, un operacional es un comparador: si la entrada + está por encima de la −, la salida se va arriba. Si no, abajo. No hay término medio.',
+      'Se compara una fracción de la batería con una referencia que no cambia. El divisor se elige para que las dos tensiones coincidan justo en el punto de aviso.',
+    ],
+    formulas: [
+      { f: 'V_aviso · R_2 / (R_1 + R_2) = V_ref', d: 'Condición en el umbral.' },
+      { f: 'R_1 / R_2 = V_aviso / V_ref − 1', d: 'Despejada: 14 / 2,5 − 1 = 4,6.' },
+    ],
+    hints: [
+      'La referencia ya está en la entrada +. El LED debe encenderse cuando la batería baje, así que su fracción va a la entrada −.',
+      'R_1 debe ser unas 4,6 veces R_2. Con 47 kΩ y 10 kΩ el umbral queda en 14,25 V.',
+      'El LED sigue siendo un LED: necesita su resistencia, por ejemplo 220 Ω.',
+    ],
+    real: 'La batería cae cuando aceleras y se recupera al soltar, así que la alarma parpadearía. Se arregla con histéresis, que verás en la placa base. Para este uso conviene un comparador de verdad, como el LM393.',
+    solution: {
+      add: [R('R1', 9, 7, { ...DOWN, value: 47e3 }), R('R2', 9, 13, { ...DOWN, value: 10e3 }), R('R3', 26, 9, { value: 220 })],
+      wires: [['V1.o', 'R1.a'], ['R1.b', 'R2.a'], ['R2.b', 'G2.g'], ['R1.b', 'U1.n'], ['U1.o', 'R3.a'], ['R3.b', 'LED1.a']],
+    },
+    exam: (pick) => {
+      const v = pick([10, 12, 14, 21])
+      const ref = pick([1.25, 2.5])
+      const r1 = 10 * (v / ref - 1)
+      return {
+        text: `Quieres avisar a ${v} V con una referencia de ${fmt(ref, 'V')} y 10 kΩ a masa. ¿Qué resistencia va hacia la batería?`,
+        answer: r1 * 1000, unit: 'Ω', tol: 0.05, why: `10 kΩ · (${v} / ${String(ref).replace('.', ',')} − 1) = ${fmt(r1 * 1000, 'Ω')}`,
       }
     },
   },

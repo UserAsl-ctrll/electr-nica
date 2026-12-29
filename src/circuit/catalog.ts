@@ -52,8 +52,16 @@ export const MOSFETS: Record<string, { vth: number; kp: number; bv: number; pmax
   IRF520: { vth: 3, kp: 0.53, bv: 100, pmax: 1.5, note: 'Necesita 10 V en la puerta. 100 V, 9 A.' },
 }
 
+export const PMOSFETS: typeof MOSFETS = {
+  AO3401: { vth: 1, kp: 2.2, bv: 30, pmax: 1.4, note: 'Canal P. Conduce cuando la puerta baja 2,5 V o más respecto al surtidor. 30 V, 4 A.' },
+}
+
 export const NPN = { is: 6.7e-15, br: 4, icMax: 0.2, pmax: 0.35 }
-export const SCHOTTKY = { is: 1e-6, nf: 1.05 }
+export const SCHOTTKYS: Record<string, { is: number; rs: number; iMax: number; vr: number; note: string }> = {
+  SS34: { is: 1e-6, rs: 0.04, iMax: 3, vr: 40, note: 'Potencia. 40 V y 3 A' },
+  BAT54: { is: 1e-7, rs: 1.5, iMax: 0.2, vr: 30, note: 'Pequeña señal, poca fuga. 30 V y 200 mA' },
+}
+const schottky = (p: Part) => SCHOTTKYS[p.model ?? 'SS34']
 
 const twoPins = { a: [-2, 0], b: [2, 0] } satisfies Spec['pins']
 const diodePins = { a: [-2, 0], k: [2, 0] } satisfies Spec['pins']
@@ -75,8 +83,19 @@ const source: Spec['build'] = (part, net, emit, inner) => {
     emit({ k: 'V', n: [n, 0], wave: { type: 'dc', v: part.p.hiz } })
     return emit({ k: 'R', n: [n, net('o')], r: 10e6 })
   }
-  const n = inner()
+  if (part.p?.od) {
+    // Drenador abierto: el pin solo sabe tirar a masa o soltar la línea.
+    const g = inner()
+    emit({ k: 'V', n: [g, 0], wave: sourceWave(part) })
+    return emit({ k: 'M', n: [net('o'), g, 0], vth: 1, kp: 0.05, bv: 30 })
+  }
+  let n = inner()
   emit({ k: 'V', n: [n, 0], wave: sourceWave(part) })
+  if (part.p?.noise) {
+    const clean = n
+    n = inner()
+    emit({ k: 'V', n: [n, clean], wave: { type: 'sine', dc: 0, amp: part.p.noise, freq: part.p.noiseHz } })
+  }
   let out = net('o')
   if (part.p?.ls) {
     const mid = inner()
@@ -107,25 +126,30 @@ export const CATALOG: Record<Kind, Spec> = {
   },
   L: {
     name: 'Bobina', ref: 'L', pins: twoPins, body: slab, across: ['a', 'b'],
-    unit: 'H', values: series(E6, 1e-6, 1e-3), start: 10e-6,
+    unit: 'H', values: series(E6, 100e-9, 1e-3), start: 10e-6,
     build: (p, n, emit, inner) => {
       const m = inner()
       emit({ k: 'L', n: [m, n('b')], l: p.value! })
-      return emit({ k: 'R', n: [n('a'), m], r: 0.1 })
+      return emit({ k: 'R', n: [n('a'), m], r: p.p?.dcr ?? 0.1 })
     },
-    limit: (u) => (u.iMax > 4 ? `El núcleo se satura a 4 A y pasan ${fmt(u.iMax, 'A')}.` : null),
+    limit: (u, p) => {
+      const max = p.p?.isat ?? 4
+      return u.iMax > max ? `El núcleo se satura a ${fmt(max, 'A')} y pasan ${fmt(u.iMax, 'A')}.` : null
+    },
   },
   D: {
     name: 'Diodo Schottky', ref: 'D', pins: diodePins, body: slab, across: ['a', 'k'],
-    models: ['SS34'],
-    build: (_, n, emit, inner) => {
+    models: Object.keys(SCHOTTKYS),
+    build: (p, n, emit, inner) => {
       const m = inner()
-      emit({ k: 'D', n: [m, n('k')], ...SCHOTTKY })
-      return emit({ k: 'R', n: [n('a'), m], r: 0.04 })
+      emit({ k: 'D', n: [m, n('k')], is: schottky(p).is, nf: 1.05 })
+      return emit({ k: 'R', n: [n('a'), m], r: schottky(p).rs })
     },
-    limit: (u) =>
-      u.iAvg > 3 ? `Aguanta 3 A y pasan ${fmt(u.iAvg, 'A')}. Se funde.`
-      : u.vMin < -40 ? `Soporta 40 V en inversa y ve ${fmt(-u.vMin, 'V')}.` : null,
+    limit: (u, p) => {
+      const m = schottky(p)
+      return u.iAvg > m.iMax ? `Aguanta ${fmt(m.iMax, 'A')} y pasan ${fmt(u.iAvg, 'A')}. Se funde.`
+        : u.vMin < -m.vr ? `Soporta ${m.vr} V en inversa y ve ${fmt(-u.vMin, 'V')}.` : null
+    },
   },
   LED: {
     name: 'LED', ref: 'LED', pins: diodePins, body: slab, across: ['a', 'k'],
@@ -142,7 +166,7 @@ export const CATALOG: Record<Kind, Spec> = {
     name: 'Fotodiodo', ref: 'PD', pins: diodePins, body: slab, across: ['a', 'k'],
     build: (p, n, emit) => {
       emit({ k: 'D', n: [n('a'), n('k')], is: 1e-12, nf: 1.1 })
-      return emit({ k: 'I', n: [n('k'), n('a')], wave: { type: 'dc', v: p.value! } })
+      return emit({ k: 'I', n: [n('k'), n('a')], wave: p.wave ?? { type: 'dc', v: p.value! } })
     },
   },
   NMOS: {
@@ -156,6 +180,20 @@ export const CATALOG: Record<Kind, Spec> = {
     limit: (u, p) => {
       const m = MOSFETS[p.model ?? 'AO3400']
       if (u.vMax > m.bv) return `Soporta ${m.bv} V entre drenador y surtidor y recibe picos de ${fmt(u.vMax, 'V')}.`
+      return u.p > m.pmax ? `Disipa ${fmt(u.p, 'W')} y aguanta ${fmt(m.pmax, 'W')}. Se quema.` : null
+    },
+  },
+  PMOS: {
+    name: 'MOSFET canal P', ref: 'Q', pins: { g: [-2, 0], s: [1, -2], d: [1, 2] }, body: [-1, -1, 2, 1], across: ['s', 'd'],
+    models: Object.keys(PMOSFETS),
+    build: (p, n, emit) => {
+      const m = PMOSFETS[p.model ?? 'AO3401']
+      emit({ k: 'D', n: [n('d'), n('s')], is: 1e-12, nf: 1 })
+      return emit({ k: 'M', n: [n('d'), n('g'), n('s')], vth: m.vth, kp: m.kp, bv: m.bv, p: true })
+    },
+    limit: (u, p) => {
+      const m = PMOSFETS[p.model ?? 'AO3401']
+      if (u.vMax > m.bv) return `Soporta ${m.bv} V entre surtidor y drenador y recibe picos de ${fmt(u.vMax, 'V')}.`
       return u.p > m.pmax ? `Disipa ${fmt(u.p, 'W')} y aguanta ${fmt(m.pmax, 'W')}. Se quema.` : null
     },
   },
@@ -197,6 +235,24 @@ export const CATALOG: Record<Kind, Spec> = {
     name: 'Carga', ref: 'X', pins: twoPins, body: slab, across: ['a', 'b'], unit: 'Ω',
     build: (p, n, emit) => emit({ k: 'R', n: [n('a'), n('b')], r: p.value! }),
   },
+  LINE: {
+    name: 'Pista larga', ref: 'T', pins: { a: [-3, 0], b: [3, 0] }, body: [-2, -1, 2, 1], across: ['a', 'b'],
+    // Línea de transmisión: escalera de bobinas y condensadores con impedancia `value` y retardo `td`.
+    build: (p, n, emit, inner) => {
+      const N = 12
+      const l = (p.value! * p.p!.td) / N
+      const c = p.p!.td / p.value! / N
+      let at = n('a')
+      const first = emit({ k: 'C', n: [at, 0], c: c / 2 })
+      for (let k = 1; k <= N; k++) {
+        const next = k === N ? n('b') : inner()
+        emit({ k: 'L', n: [at, next], l })
+        emit({ k: 'C', n: [next, 0], c: k === N ? c / 2 : c })
+        at = next
+      }
+      return first + 1
+    },
+  },
   GND: {
     name: 'Masa', ref: 'G', pins: { g: [0, 0] }, body: [-1, 1, 1, 2], across: ['g', null],
     build: () => null,
@@ -220,7 +276,7 @@ export const CATALOG: Record<Kind, Spec> = {
     limit: (u, p) => {
       const max = p.p?.vmax ?? 3.6
       return u.vMax > max ? `La entrada soporta ${fmt(max, 'V')} y recibe ${fmt(u.vMax, 'V')}.`
-        : u.vMin < -0.3 ? `La entrada recibe ${fmt(u.vMin, 'V')}, por debajo de masa.` : null
+        : u.vMin < (p.p?.vmin ?? -0.3) ? `La entrada recibe ${fmt(u.vMin, 'V')}, por debajo de masa.` : null
     },
   },
   CHIP: {

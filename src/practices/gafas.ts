@@ -1,5 +1,5 @@
 import { fmt } from '../circuit/format'
-import { C, DOWN, R, button, chip, ground, input, mic, motor, npn, opamp, photodiode, pin, rail } from './kit'
+import { C, D, DOWN, L, R, button, chip, ground, input, load, mic, motor, npn, opamp, photodiode, pin, rail } from './kit'
 import type { Practice } from './types'
 
 export const gafas: Practice[] = [
@@ -8,7 +8,6 @@ export const gafas: Practice[] = [
     title: 'Un brillo que se ajusta solo',
     piece: 'Sensor de luz',
     skill: 'Convertir la corriente de un sensor en tensión',
-    spot: [397, 300],
     brief:
       'El fotodiodo deja pasar 2 µA en una habitación y 50 µA a pleno sol. El conversor mide tensión, no corriente, y se satura por encima de 1,5 V. Haz que distinga bien los dos extremos.',
     start: {
@@ -55,7 +54,6 @@ export const gafas: Practice[] = [
     title: 'Una vibración desde 1,8 V',
     piece: 'Motor de vibración',
     skill: 'Saturar un transistor bipolar',
-    spot: [330, 121],
     brief:
       'El chip de las gafas trabaja a 1,8 V y sus pines dan 4 mA como mucho. El vibrador pide 80 mA. El transistor ya está en la placa: conéctalo y calcula su base para que conduzca del todo incluso con un transistor malo del lote.',
     start: {
@@ -109,7 +107,6 @@ export const gafas: Practice[] = [
     title: 'La batería se vacía guardada en el cajón',
     piece: 'Batería de la patilla',
     skill: 'Encontrar un consumo en reposo midiendo',
-    spot: [428, 124],
     brief:
       'Plegadas y dormidas, las gafas deberían durar más de dos meses. Duran un día. Todo funciona, así que no hay ninguna pieza rota: enciende, mide la corriente de cada rama y corrige las que sobran.',
     start: {
@@ -171,7 +168,6 @@ export const gafas: Practice[] = [
     title: 'Dar voz a unas gafas mudas',
     piece: 'Micrófonos',
     skill: 'Diseñar un amplificador de audio con acoplo',
-    spot: [92, 340],
     brief:
       'El micrófono entrega unos 20 mV montados sobre una tensión continua. El conversor quiere la voz centrada en 1,65 V y con un tamaño de entre 1 y 2,5 V de pico a pico. Faltan las piezas que acoplan y amplifican.',
     start: {
@@ -225,6 +221,102 @@ export const gafas: Practice[] = [
         text: `Un amplificador inversor tiene R_f = ${rf} kΩ y R_in = ${String(rin).replace('.', ',')} kΩ, y la fuente tiene ${String(rs).replace('.', ',')} kΩ de salida. ¿Cuál es la ganancia real, sin signo?`,
         answer: g, unit: '', why: `${rf} / (${rin} + ${rs}) = ${String(Math.round(g * 10) / 10)}`.replace(/\./g, ','),
       }
+    },
+  },
+  {
+    id: 'pulso',
+    title: 'Leer el pulso con una luz',
+    piece: 'Sensor de pulso',
+    skill: 'Diseñar un amplificador de transimpedancia',
+    brief:
+      'La sangre absorbe un poco más de luz en cada latido. El fotodiodo entrega 1 µA que varía solo un 10 % con el pulso, y las lámparas de casa añaden un parpadeo a 100 Hz. Amplifica el pulso y elimina el parpadeo.',
+    start: {
+      parts: [
+        photodiode('PD1', 9, 13, { rot: 3, value: 1e-6, label: 'Fotodiodo' }), ground('G1', 9, 17), opamp('U1', 18, 11), ground('G2', 15, 15), input('P1', 24, 11, { label: 'ADC' }),
+      ],
+      wires: [['PD1.a', 'G1.g'], ['PD1.k', 'U1.n'], ['U1.p', 'G2.g'], ['U1.o', 'P1.o']],
+    },
+    tray: ['R', 'C'],
+    bench: {
+      scenarios: [
+        { name: 'Solo el pulso', set: { PD1: { wave: { type: 'sine', dc: 1e-6, amp: 0.1e-6, freq: 1.25 } } } },
+        { name: 'Solo el parpadeo', set: { PD1: { wave: { type: 'sine', dc: 1e-6, amp: 0.1e-6, freq: 100 } } } },
+      ],
+      checks: [
+        { label: 'Tensión de reposo', measure: { v: 'P1.o' }, min: 0.5, max: 2.5 },
+        { label: 'Tamaño del pulso', measure: { v: 'P1.o' }, stat: 'pp', min: 0.15, in: ['Solo el pulso'] },
+        { label: 'Parpadeo que se cuela', measure: { v: 'P1.o' }, stat: 'pp', max: 0.04, in: ['Solo el parpadeo'] },
+      ],
+      timing: { stop: 2.4, steps: 9600, from: 1.6, init: 'op' },
+    },
+    probe: 'P1.o',
+    idea: [
+      'En la primera práctica del sensor de luz usaste una resistencia. Aquí habría que ponerla de 1 MΩ, y cualquier cosa que toques al medir la alteraría. El operacional lo resuelve: obliga a que toda la corriente del fotodiodo pase por la resistencia de realimentación y entrega el resultado con fuerza.',
+      'Un condensador en paralelo con esa resistencia deja pasar lo rápido y frena la amplificación por encima de su frecuencia de corte. El pulso va a 1 Hz y el parpadeo a 100 Hz: hay sitio de sobra entre los dos.',
+    ],
+    formulas: [{ f: 'V = I_luz · R_f', d: 'Transimpedancia: de corriente a tensión.' }, { f: 'f_c = 1 / (2π · R_f · C_f)', d: 'Por encima de aquí, la señal se atenúa.' }],
+    hints: ['La resistencia va de la salida a la entrada −. El condensador, en paralelo con ella.', '1 µA debe dar alrededor de 1 V: R_f = 1 MΩ.', 'Para cortar cerca de 15 Hz con 1 MΩ: C_f = 10 nF.'],
+    real: 'Con corrientes tan pequeñas, una huella de grasa en la placa ya conduce lo suficiente para falsear la medida. Se limpia con alcohol y se elige un operacional de entrada CMOS.',
+    solution: { add: [R('R1', 18, 7, { value: 1e6 }), C('C1', 18, 3, { value: 10e-9 })], wires: [['R1.a', 'U1.n'], ['R1.b', 'U1.o'], ['C1.a', 'R1.a'], ['C1.b', 'R1.b']] },
+    exam: (pick) => {
+      const i = pick([0.5, 2, 5, 10])
+      const v = pick([1, 2])
+      return {
+        text: `Un amplificador de transimpedancia debe dar ${v} V con ${String(i).replace('.', ',')} µA. ¿Qué resistencia de realimentación lleva?`,
+        answer: v / (i * 1e-6), unit: 'Ω', why: `${v} V / ${String(i).replace('.', ',')} µA = ${fmt(v / (i * 1e-6), 'Ω')}`,
+      }
+    },
+  },
+  {
+    id: 'elevador',
+    title: 'Sacar 9 V de una pila de 3,7',
+    piece: 'Pantalla microLED',
+    skill: 'Diseñar un convertidor elevador',
+    brief:
+      'La pantalla necesita 9 V y 100 mA, y la batería da 3,7 V. Ninguna resistencia ni regulador lineal puede subir la tensión, pero una bobina sí. El transistor ya está conmutando: coloca las piezas y ajusta su ciclo.',
+    start: {
+      parts: [
+        rail('V1', 7, 5, { label: 'Batería', value: 3.7, p: { imax: 3 } }), { id: 'Q1', kind: 'NMOS', x: 14, y: 12, model: 'AO3400', fixed: true, sealed: true },
+        pin('P1', 9, 12, { label: 'Control 200 kHz', wave: { type: 'pulse', lo: 0, hi: 4, freq: 200e3, duty: 0.3 }, duty: 0.3, p: { rout: 5, imax: 0.5 } }),
+        ground('G1', 15, 17), load('X1', 26, 11, { ...DOWN, value: 90, label: 'Pantalla' }), ground('G2', 26, 16), ground('G3', 21, 16),
+      ],
+      wires: [['P1.o', 'Q1.g'], ['Q1.s', 'G1.g'], ['X1.b', 'G2.g']],
+    },
+    tray: ['L', 'D', 'C'],
+    bench: {
+      scenarios: [{ name: 'Pantalla encendida' }],
+      checks: [
+        { label: 'Tensión media de la pantalla', measure: { v: 'X1.a' }, min: 8.6, max: 9.4 },
+        { label: 'Rizado', measure: { v: 'X1.a' }, stat: 'pp', max: 0.1 },
+        { label: 'Pico de corriente de la batería', measure: { i: 'V1' }, stat: 'max', max: 0.6 },
+      ],
+      timing: { stop: 8e-3, steps: 64000, from: 7.975e-3, init: 'zero' },
+    },
+    probe: 'X1.a',
+    idea: [
+      'Con el transistor cerrado, la bobina queda conectada a la batería y acumula energía en su campo magnético. Al abrirlo, su corriente no puede cortarse, así que empuja a través del diodo hacia la salida, que está a más tensión que la batería.',
+      'Es el mismo pico que quemaba el MOSFET del dron, ahora domesticado: el diodo lo recoge y el condensador lo guarda.',
+    ],
+    formulas: [
+      { f: 'V_out = V_in / (1 − D)', d: 'Sin contar la caída del diodo.' },
+      { f: 'I_in = V_out · I_out / V_in', d: 'La potencia no se regala: si sube la tensión, la batería pone más corriente.' },
+      { f: 'ΔI = V_in · D / (L · f)', d: 'Oscilación en la bobina.' },
+    ],
+    hints: [
+      'Bobina de la batería al drenador del transistor. Diodo del drenador a la pantalla. Condensador en paralelo con la pantalla.',
+      'Para 9 V más los 0,3 V del diodo: D = 1 − 3,7 / 9,3 = 0,60.',
+      'Con 47 µH la corriente oscila 0,24 A. Con 10 µF el rizado queda en unos 30 mV.',
+    ],
+    real: 'Si la pantalla se desconecta, la bobina sigue empujando y la tensión sube hasta romper algo. Los elevadores reales miden la salida y se paran. No enciendas uno casero sin carga.',
+    solution: {
+      set: { P1: { duty: 0.6 } }, add: [L('L1', 11, 6, { value: 47e-6 }), D('D1', 18, 8, { model: 'SS34' }), C('C1', 21, 11, { ...DOWN, value: 10e-6 })],
+      wires: [['V1.o', 'L1.a'], ['L1.b', 'Q1.d'], ['Q1.d', 'D1.a'], ['D1.k', 'C1.a'], ['C1.a', 'X1.a'], ['C1.b', 'G3.g']],
+    },
+    exam: (pick) => {
+      const vin = pick([3.7, 5])
+      const vout = pick([9, 12, 15])
+      const d = (1 - vin / vout) * 100
+      return { text: `Un elevador ideal pasa de ${fmt(vin, 'V')} a ${vout} V. ¿Qué ciclo de trabajo necesita, en %?`, answer: d, unit: '%', why: `1 − ${String(vin).replace('.', ',')} / ${vout} = ${String(Math.round(d * 10) / 10).replace('.', ',')} %` }
     },
   },
 ]

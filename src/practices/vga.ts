@@ -8,7 +8,6 @@ export const vga: Practice[] = [
     title: 'La tarjeta arranca con basura en pantalla',
     piece: 'Condensador de reset',
     skill: 'Calcular un retardo RC',
-    spot: [252, 262],
     brief:
       'Al dar corriente, el chip gráfico necesita unos milisegundos para estabilizarse antes de empezar. Su entrada RESET lo mantiene parado mientras esté por debajo de 3,5 V. Haz que tarde entre 20 y 100 ms en subir.',
     start: {
@@ -59,7 +58,6 @@ export const vga: Practice[] = [
     title: 'Señales de 5 V para un chip de 3,3 V',
     piece: 'Conector del bus',
     skill: 'Adaptar niveles sin perder velocidad',
-    spot: [630, 390],
     brief:
       'El bus antiguo habla a 5 V y un millón de veces por segundo. El chip gráfico moderno se estropea por encima de 3,6 V. Bájale la tensión, pero que la señal siga llegando a tiempo.',
     start: {
@@ -117,7 +115,6 @@ export const vga: Practice[] = [
     title: 'Cuatro verdes con dos bits',
     piece: 'Conversor de color (DAC)',
     skill: 'Convertir bits en una tensión con resistencias',
-    spot: [400, 205],
     brief:
       'La tarjeta usa 6 bits por color completo: dos para rojo, dos para verde y dos para azul. El monitor espera de 0 a 0,7 V sobre su resistencia de 75 Ω. Convierte los dos bits del verde en cuatro niveles bien repartidos.',
     start: {
@@ -178,7 +175,6 @@ export const vga: Practice[] = [
     title: 'Oscurecer las líneas impares',
     piece: 'Puente de scanlines',
     skill: 'Conmutar una resistencia con un transistor',
-    spot: [295, 194],
     brief:
       'Para imitar un televisor antiguo, las líneas impares deben verse a media luz. El chip activa una señal en esas líneas. Haz que la salida baje a la mitad cuando está activa y no cambie nada cuando no lo está.',
     start: {
@@ -225,6 +221,93 @@ export const vga: Practice[] = [
         text: `Una fuente llega por ${a} Ω a un punto que tiene ${b} Ω a masa. ¿Cuál es la resistencia de Thévenin vista desde ese punto?`,
         answer: r, unit: 'Ω', why: `${a} · ${b} / (${a} + ${b}) = ${fmt(r, 'Ω')}`,
       }
+    },
+  },
+  {
+    id: 'sincronismo',
+    title: 'El monitor pide el pulso al revés',
+    piece: 'Transistor de sincronismo',
+    skill: 'Invertir una señal con un transistor',
+    brief:
+      'La tarjeta pone a 1 la señal de sincronismo al acabar cada línea, pero en esta resolución el monitor la espera a 0. Constrúyele un inversor: cuando entre un 1 debe salir un 0, y al contrario.',
+    start: {
+      parts: [
+        pin('P1', 9, 12, { label: 'Sincronismo', value: 3.3, p: { rout: 25 } }), rail('V1', 17, 4, { label: 'Alimentación', value: 3.3, p: { imax: 0.5 } }),
+        input('P2', 24, 9, { label: 'Monitor', p: { bias: 1.65 } }), ground('G1', 17, 17),
+      ],
+      wires: [],
+    },
+    tray: ['NMOS', 'R'],
+    bench: {
+      scenarios: [{ name: 'Entra un 1' }, { name: 'Entra un 0', set: { P1: { value: 0 } } }],
+      checks: [
+        { label: 'Sale un 0', measure: { v: 'P2.o' }, max: 0.3, in: ['Entra un 1'] },
+        { label: 'Sale un 1', measure: { v: 'P2.o' }, min: 2.6, max: 3.4, in: ['Entra un 0'] },
+        { label: 'Consumo', measure: { i: 'V1' }, max: 0.002 },
+      ],
+    },
+    probe: 'P2.o',
+    idea: [
+      'Una resistencia tira de la salida hacia arriba y un transistor puede tirar de ella hacia abajo. Con un 1 en la puerta el transistor conduce y gana: sale 0. Con un 0 el transistor no está, y manda la resistencia: sale 1.',
+      'Acabas de construir una puerta NOT, el ladrillo más pequeño de cualquier chip digital.',
+    ],
+    formulas: [{ f: 'I = V / R', d: 'Lo que consume mientras la salida está a 0.' }],
+    hints: ['El transistor va entre la salida y masa, con la puerta en la señal de sincronismo.', 'Cuando el transistor no conduce, algo tiene que subir la salida: una resistencia a la alimentación.', 'Con 2,2 kΩ o más el consumo baja de 2 mA.'],
+    real: 'Dentro de los chips, la resistencia se sustituye por un transistor de canal P que conduce justo cuando el otro no. Así no hay consumo en reposo: es la tecnología CMOS.',
+    solution: {
+      add: [R('R1', 17, 7, { ...DOWN, value: 4700 }), NMOS('Q1', 16, 12, { model: '2N7002' })],
+      wires: [['V1.o', 'R1.a'], ['R1.b', 'Q1.d'], ['Q1.d', 'P2.o'], ['Q1.s', 'G1.g'], ['P1.o', 'Q1.g']],
+    },
+    exam: (pick) => {
+      const r = pick([1, 2.2, 4.7, 10])
+      const c = pick([20, 50, 100])
+      const t = 2.2 * r * c * 1e-9
+      return {
+        text: `La resistencia de ${String(r).replace('.', ',')} kΩ de un inversor carga un cable de ${c} pF. ¿Cuánto tarda el flanco del 10 al 90 %? (2,2 · R · C)`,
+        answer: t, unit: 's', why: `2,2 · ${String(r).replace('.', ',')} kΩ · ${c} pF = ${fmt(t, 's')}`,
+      }
+    },
+  },
+  {
+    id: 'nand',
+    title: 'Decidir con dos transistores',
+    piece: 'Lógica de selección',
+    skill: 'Construir una puerta NAND',
+    brief:
+      'La memoria de vídeo se activa con un 0, y solo debe hacerlo cuando coinciden dos condiciones: dirección correcta y lectura en curso. Construye con transistores el circuito que toma esa decisión.',
+    start: {
+      parts: [
+        pin('PA', 9, 10, { label: 'Dirección', value: 3.3, p: { rout: 25 } }), pin('PB', 9, 15, { label: 'Lectura', value: 3.3, p: { rout: 25 } }),
+        rail('V1', 18, 4, { label: 'Alimentación', value: 3.3, p: { imax: 0.5 } }), input('P1', 24, 8, { label: 'Activar', p: { bias: 1.65 } }), ground('G1', 18, 18),
+      ],
+      wires: [],
+    },
+    tray: ['NMOS', 'R'],
+    bench: {
+      scenarios: [
+        { name: 'Las dos a 1' }, { name: 'Solo dirección', set: { PB: { value: 0 } } },
+        { name: 'Solo lectura', set: { PA: { value: 0 } } }, { name: 'Ninguna', set: { PA: { value: 0 }, PB: { value: 0 } } },
+      ],
+      checks: [
+        { label: 'Con las dos, memoria activa (0)', measure: { v: 'P1.o' }, max: 0.3, in: ['Las dos a 1'] },
+        { label: 'En los demás casos, inactiva (1)', measure: { v: 'P1.o' }, min: 2.6, max: 3.4, in: ['Solo dirección', 'Solo lectura', 'Ninguna'] },
+      ],
+    },
+    probe: 'P1.o',
+    idea: [
+      'Dos interruptores en serie solo dejan pasar corriente si los dos están cerrados: eso es un «y». Dos interruptores en paralelo la dejan pasar con cualquiera de ellos: eso es un «o».',
+      'Con la resistencia arriba la salida se invierte, así que obtienes un «no y»: NAND. Con suficientes puertas NAND se puede construir cualquier circuito digital, incluido un procesador completo.',
+    ],
+    formulas: [{ f: 'Salida = NO (A Y B)', d: 'Solo es 0 cuando A y B son 1.' }],
+    hints: ['Parte del inversor de la práctica anterior. ¿Qué pasa si pones otro transistor en su camino a masa?', 'Los dos transistores van en serie: el surtidor del de arriba con el drenador del de abajo.', 'Puerta de arriba a «Dirección», puerta de abajo a «Lectura», 4,7 kΩ a la alimentación.'],
+    real: 'Un 74HC00 trae cuatro puertas NAND por unos céntimos. Merece la pena montar una con transistores una vez en la vida, y no volver a hacerlo.',
+    solution: {
+      add: [R('R1', 18, 6, { ...DOWN, value: 4700 }), NMOS('Q1', 17, 10, { model: '2N7002' }), NMOS('Q2', 17, 15, { model: '2N7002' })],
+      wires: [['V1.o', 'R1.a'], ['R1.b', 'Q1.d'], ['Q1.d', 'P1.o'], ['Q1.s', 'Q2.d'], ['Q2.s', 'G1.g'], ['PA.o', 'Q1.g'], ['PB.o', 'Q2.g']],
+    },
+    exam: (pick) => {
+      const n = pick([3, 4, 5, 6, 8])
+      return { text: `¿Cuántas combinaciones distintas de entrada tiene una puerta de ${n} entradas?`, answer: 2 ** n, unit: '', tol: 0.001, why: `Cada entrada vale 0 o 1: 2 elevado a ${n} = ${2 ** n}` }
     },
   },
 ]

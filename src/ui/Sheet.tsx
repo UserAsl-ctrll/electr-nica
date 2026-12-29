@@ -7,6 +7,7 @@ import { resume, type DeviceInfo } from '../practices'
 import type { Practice } from '../practices/types'
 import { useProgress } from '../progress/store'
 import { Board } from './Board'
+import { macroPhoto, PartPhoto } from './photos'
 
 /** Dentro de un visor incrustado, el navegador bloquea imprimir y descargar. */
 const framed = window.self !== window.top
@@ -48,6 +49,7 @@ export function Sheet({ practice, device }: { practice: Practice; device: Device
       <a className="back" href={`#${practice.id}`}>Volver al circuito</a>
       <h1>{practice.piece}</h1>
       <p className="lead">{practice.skill}. {device.name}.</p>
+      <img className="macro" src={macroPhoto(practice.id)} width={800} height={500} alt="" />
       <div className="row actions">
         <button type="button" className="btn strong" onClick={() => copy('Hoja copiada', sheetText(`${practice.piece}: ${practice.skill}`, data, practice.real))}>Copiar hoja</button>
         {!framed && <button type="button" className="btn" onClick={() => window.print()}>Imprimir o guardar en PDF</button>}
@@ -58,8 +60,8 @@ export function Sheet({ practice, device }: { practice: Practice; device: Device
         <h2>Piezas</h2>
         <div className="scroll">
           <table>
-            <thead><tr><th>Ref.</th><th>Pieza</th><th>Valor</th><th>Cómo reconocerla</th></tr></thead>
-            <tbody>{data.bom.map((b) => <tr key={b.refs[0]}><td>{b.refs.join(', ')}</td><td>{b.name}</td><td>{b.value}</td><td>{b.note}</td></tr>)}</tbody>
+            <thead><tr><th>Ref.</th><th><span className="sr">Foto</span></th><th>Pieza</th><th>Valor</th><th>Cómo reconocerla</th></tr></thead>
+            <tbody>{data.bom.map((b) => <tr key={b.refs[0]}><td>{b.refs.join(', ')}</td><td className="shot"><PartPhoto part={b.part} /></td><td>{b.name}</td><td>{b.value}</td><td>{b.note}</td></tr>)}</tbody>
           </table>
         </div>
       </section>

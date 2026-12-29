@@ -42,6 +42,11 @@ function place(part: Part, all: Part[]): Part {
   return best ?? { ...part, x: 16, y: 10 }
 }
 
+/** Una pieza tal como sale del cajón. */
+export const fresh = (practice: Practice, kind: Kind): Part => ({
+  id: '', kind, x: 0, y: 0, value: CATALOG[kind].start, model: CATALOG[kind].models?.[0], ...practice.stock?.[kind],
+})
+
 const load = (p: Practice) => {
   const draft = getEntry(p.id)?.draft
   return draft ? resume(p, draft) : p.start
@@ -91,7 +96,7 @@ export function useBench(practice: Practice) {
       let n = 1
       while (circuit.parts.some((p) => p.id === `${spec.ref}${n}`)) n++
       const id = `${spec.ref}${n}`
-      edit((c) => ({ ...c, parts: [...c.parts, place({ id, kind, x: 0, y: 0, value: spec.start, model: spec.models?.[0] }, c.parts)] }))
+      edit((c) => ({ ...c, parts: [...c.parts, place({ ...fresh(practice, kind), id }, c.parts)] }))
       return id
     },
     set: (id: string, change: Partial<Part>) => edit((c) => ({ ...c, parts: c.parts.map((p) => (p.id === id ? { ...p, ...change } : p)) })),

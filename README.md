@@ -8,7 +8,7 @@ De cada circuito sacas tres cosas:
 2. **Un cálculo sin simulador**, con números nuevos cada vez y repasos espaciados (1, 3, 7, 16, 35 y 90 días).
 3. **Una hoja de montaje** con tu propio diseño: lista de compra con bandas de color, conexiones, medidas que debe dar tu multímetro y archivo para LTspice o ngspice.
 
-Hay 18 prácticas en cuatro aparatos: consola ESP32, tarjeta VGA, dron y gafas inteligentes.
+Hay 32 prácticas en cinco aparatos: consola ESP32, tarjeta VGA, dron, gafas inteligentes y placa base.
 
 ## Uso
 
@@ -31,10 +31,12 @@ No hay servidor, cuentas ni base de datos. El progreso se guarda en el navegador
 | `src/practices` | El contenido: un archivo por aparato, solo datos | `circuit` |
 | `src/progress` | Cuaderno y repasos | `circuit` |
 | `src/ui` | React: portada, banco, osciloscopio, hoja de montaje | todo lo anterior |
+| `render` | Modelos 3D en Python de los que salen las fotos de `src/assets` | nada |
 
 ## Añadir una práctica
 
-Añade un objeto al archivo de su aparato en `src/practices`. Lleva el circuito de partida, las piezas del cajón, los objetivos y una solución. No hace falta tocar la interfaz.
+1. Añade un objeto al archivo de su aparato en `src/practices`. Lleva el circuito de partida, las piezas del cajón, los objetivos y una solución. No hace falta tocar la interfaz.
+2. En `render/<aparato>.py`, apunta su posición con `a['<id>'] = ...` y genera las fotos con `python build.py <aparato>`.
 
 `npm test` comprueba solo que el punto de partida falla, que la solución cumple, que los cables existen y que el resultado coincide con ngspice.
 
@@ -42,10 +44,25 @@ El `id` es la clave del progreso guardado: no lo cambies después de publicar. E
 
 ## Añadir una pieza
 
-Una entrada en `src/circuit/catalog.ts` (terminales, modelo y límites físicos) y su símbolo en `src/ui/symbols.tsx`.
+Una entrada en `src/circuit/catalog.ts` (terminales, modelo y límites físicos), su símbolo en `src/ui/symbols.tsx` y su foto en `render/componentes.py`.
+
+## Las fotos
+
+No son fotografías ni imágenes de internet: son modelos 3D propios, a escala real, renderizados con Blender (Cycles). Las marcas y los números de serie son inventados. La web solo usa los WebP ya generados, así que Blender hace falta únicamente para cambiarlos.
+
+```bash
+cd render
+python -m venv .venv && .venv/bin/pip install -r requirements.txt
+.venv/bin/python build.py dron --borrador          # prueba rápida, no toca src/assets
+.venv/bin/python build.py dron                     # aparato y macros definitivos
+.venv/bin/python build.py dron --solo=buck         # una sola macro
+.venv/bin/python componentes.py LED OA             # componentes sueltos
+```
+
+Los borradores se guardan en `$RENDER_TMP` (por defecto `/tmp/destripa-render`). `build.py` también escribe `src/assets/puntos.json`, con el lugar de cada práctica en la foto, calculado desde el modelo.
 
 ## Fiabilidad del simulador
 
-Con ngspice instalado (`apt install ngspice`), los tests comparan cada práctica con él, tanto el punto de partida como la solución. Se omiten cinco casos en los que ngspice no converge: el regulador con carga y los operacionales sin realimentar.
+Con ngspice instalado (`apt install ngspice`), los tests comparan cada práctica con él, tanto el punto de partida como la solución. Se omiten siete casos en los que ngspice no converge: el regulador con carga y los operacionales sin realimentar.
 
 Modelos simplificados a propósito: los condensadores no tienen resistencia interna, los transistores no varían con la temperatura y las pistas son ideales. Cada hoja de montaje avisa de lo que cambia con piezas reales.

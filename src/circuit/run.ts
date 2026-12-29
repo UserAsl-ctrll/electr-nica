@@ -127,6 +127,11 @@ export function stat(run: Run, m: Measure, how: Check['stat'] = 'avg', level = 0
     }
     return NaN
   }
+  if (how === 'flips') {
+    let n = 0
+    for (let k = run.from + 1; k <= last; k++) if (run.signal(m, k - 1) < level !== run.signal(m, k) < level) n++
+    return n
+  }
   let min = Infinity
   let max = -Infinity
   let sum = 0
@@ -139,7 +144,7 @@ export function stat(run: Run, m: Measure, how: Check['stat'] = 'avg', level = 0
   return how === 'min' ? min : how === 'max' ? max : how === 'pp' ? max - min : sum / (last - run.from + 1)
 }
 
-export const unitOf = (c: Check) => (c.stat === 'cross' ? 's' : 'v' in c.measure ? 'V' : 'i' in c.measure ? 'A' : 'W')
+export const unitOf = (c: Check) => (c.stat === 'cross' ? 's' : c.stat === 'flips' ? 'veces' : 'v' in c.measure ? 'V' : 'i' in c.measure ? 'A' : 'W')
 
 export interface CheckResult {
   check: Check

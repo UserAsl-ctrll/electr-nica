@@ -1,7 +1,7 @@
 import type { Transient, Wave } from '../engine/types'
 
 export type Kind =
-  | 'R' | 'C' | 'L' | 'D' | 'LED' | 'PD' | 'NMOS' | 'NPN' | 'OA' | 'LDO' | 'SW' | 'MOTOR' | 'LOAD'
+  | 'R' | 'C' | 'L' | 'D' | 'LED' | 'PD' | 'NMOS' | 'PMOS' | 'NPN' | 'OA' | 'LDO' | 'SW' | 'MOTOR' | 'LOAD' | 'LINE'
   | 'GND' | 'RAIL' | 'PIN' | 'IN' | 'CHIP' | 'MIC' | 'ISRC'
 
 /** Una pieza sobre la placa. Solo datos: se guarda tal cual en el cuaderno. */
@@ -48,8 +48,8 @@ export interface Check {
   label: string
   measure: Measure
   /** Cómo se resume la señal en la ventana de medida. En continua da igual. */
-  stat?: 'avg' | 'max' | 'min' | 'pp' | 'cross'
-  /** Para `cross`: nivel que hay que alcanzar; el resultado es el instante. */
+  stat?: 'avg' | 'max' | 'min' | 'pp' | 'cross' | 'flips'
+  /** Para `cross`: nivel que hay que alcanzar; el resultado es el instante. Para `flips`: nivel que se cuenta al cruzarlo. */
   level?: number
   min?: number
   max?: number

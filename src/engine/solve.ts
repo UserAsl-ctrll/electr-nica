@@ -14,7 +14,7 @@ export const OA_ROUT = 10
 export function waveAt(w: Wave, t: number): number {
   if (w.type === 'dc') return w.v
   if (w.type === 'sine') return w.dc + w.amp * Math.sin(2 * Math.PI * w.freq * t)
-  const phase = (t * w.freq + 1e-9) % 1
+  const phase = (t * w.freq + (w.phase ?? 0) + 1e-9) % 1
   const edge = (w.edge ?? 0) * w.freq
   if (phase < w.duty) return phase > w.duty - edge ? w.lo + ((w.hi - w.lo) * (w.duty - phase)) / edge : w.hi
   return phase > 1 - edge ? w.hi - ((w.hi - w.lo) * (1 - phase)) / edge : w.lo
@@ -98,6 +98,13 @@ function mosfet(vgs: number, vds: number, vth: number, kp: number, bv: number): 
     gds += 1 / 0.1
   }
   return [i + 1e-9 * vds, gm, gds]
+}
+
+/** El canal P es un canal N visto en un espejo: tensiones y corriente cambian de signo. */
+const fet = (vgs: number, vds: number, d: Extract<Device, { k: 'M' }>): [number, number, number] => {
+  if (!d.p) return mosfet(vgs, vds, d.vth, d.kp, d.bv)
+  const [i, gm, gds] = mosfet(-vgs, -vds, d.vth, d.kp, d.bv)
+  return [-i, gm, gds]
 }
 
 function ldoCurrent(vin: number, vout: number, vg: number, d: Extract<Device, { k: 'LDO' }>) {
@@ -218,7 +225,7 @@ export function solve(devices: Device[], nodes: number, tran?: Transient): Solut
           const [D, G, S] = d.n
           const vgs = at(x, G) - at(x, S)
           const vds = at(x, D) - at(x, S)
-          const [i, gm, gds] = mosfet(vgs, vds, d.vth, d.kp, d.bv)
+          const [i, gm, gds] = fet(vgs, vds, d)
           add(D, D, gds)
           add(D, G, gm)
           add(D, S, -gds - gm)
@@ -388,7 +395,7 @@ export function solve(devices: Device[], nodes: number, tran?: Transient): Solut
       case 'D':
         return junction(vd, d.is, d.nf * VT)[0]
       case 'M':
-        return mosfet(at(x, d.n[1]) - at(x, d.n[2]), at(x, d.n[0]) - at(x, d.n[2]), d.vth, d.kp, d.bv)[0]
+        return fet(at(x, d.n[1]) - at(x, d.n[2]), at(x, d.n[0]) - at(x, d.n[2]), d)[0]
       case 'Q': {
         const [C, B, E] = d.n
         const icc = junction(at(x, B) - at(x, E), d.is, VT)[0]

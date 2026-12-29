@@ -2,8 +2,8 @@
 
 export type Wave =
   | { type: 'dc'; v: number }
-  /** Empieza en `hi`. `edge` es lo que tardan los flancos, en segundos. */
-  | { type: 'pulse'; lo: number; hi: number; freq: number; duty: number; edge?: number }
+  /** Empieza en `hi`. `edge`: lo que tardan los flancos, en segundos. `phase`: desfase en ciclos (0 a 1). */
+  | { type: 'pulse'; lo: number; hi: number; freq: number; duty: number; edge?: number; phase?: number }
   | { type: 'sine'; dc: number; amp: number; freq: number }
 
 /** Los nodos son enteros; el nodo 0 es masa. */
@@ -17,8 +17,8 @@ export type Device =
   /** Fuente de corriente ideal de n[0] a n[1]. */
   | { k: 'I'; n: [number, number]; wave: Wave }
   | { k: 'D'; n: [number, number]; is: number; nf: number }
-  /** MOSFET canal N, ley cuadrática (SPICE nivel 1) con avalancha: [drenador, puerta, surtidor]. */
-  | { k: 'M'; n: [number, number, number]; vth: number; kp: number; bv: number }
+  /** MOSFET de ley cuadrática (SPICE nivel 1) con avalancha: [drenador, puerta, surtidor]. `p`: canal P. */
+  | { k: 'M'; n: [number, number, number]; vth: number; kp: number; bv: number; p?: boolean }
   /** Transistor NPN, Ebers-Moll: [colector, base, emisor]. */
   | { k: 'Q'; n: [number, number, number]; is: number; bf: number; br: number }
   /** Operacional rail a rail alimentado entre masa y vdd: [+, -, salida]. */

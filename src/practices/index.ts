@@ -3,6 +3,7 @@ import type { Circuit } from '../circuit/types'
 import { consola } from './consola'
 import { dron } from './dron'
 import { gafas } from './gafas'
+import { placa } from './placa'
 import type { DeviceId, Practice } from './types'
 import { vga } from './vga'
 
@@ -20,6 +21,7 @@ const RAW: DeviceInfo[] = [
   { id: 'vga', name: 'Tarjeta gráfica VGA', about: 'Tiempos RC, señales rápidas y paso de digital a analógico.', practices: vga },
   { id: 'dron', name: 'Dron', about: 'Potencia: motores, transistores, filtros y convertidores.', practices: dron },
   { id: 'gafas', name: 'Gafas inteligentes', about: 'Sensores, bajo consumo y amplificación de señales pequeñas.', practices: gafas },
+  { id: 'placa', name: 'Placa base', about: 'Buses, pistas rápidas, mucha corriente y alimentación de respaldo.', practices: placa },
 ]
 
 /** Une cada número con su unidad para que nunca queden en líneas distintas. */

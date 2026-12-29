@@ -1,6 +1,6 @@
 import type { Bench, Circuit, Kind, Part, Pin, Wire } from '../circuit/types'
 
-export type DeviceId = 'consola' | 'dron' | 'vga' | 'gafas'
+export type DeviceId = 'consola' | 'dron' | 'vga' | 'gafas' | 'placa'
 
 export interface Question {
   text: string
@@ -23,12 +23,12 @@ export interface Practice {
   piece: string
   /** Lo que sabrás hacer al terminar. */
   skill: string
-  /** Posición de la pieza en el dibujo del aparato (0-800, 0-600). */
-  spot: [number, number]
   brief: string
   start: Circuit
   /** Piezas que se pueden sacar del cajón. */
   tray: Kind[]
+  /** Datos con los que salen del cajón ciertas piezas (por ejemplo, bobinas de alta corriente). */
+  stock?: Partial<Record<Kind, Partial<Part>>>
   bench: Bench
   /** Dónde empieza la punta roja. */
   probe: Pin

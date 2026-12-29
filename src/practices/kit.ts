@@ -11,6 +11,7 @@ export const C = make('C')
 export const L = make('L')
 export const D = make('D')
 export const NMOS = make('NMOS')
+export const PMOS = make('PMOS')
 export const LDO = make('LDO')
 export const GND = make('GND')
 
@@ -27,6 +28,7 @@ export const input = (id: string, x: number, y: number, more: Partial<Part> = {}
 export const chip = sealed('CHIP')
 export const mic = sealed('MIC')
 export const returnCurrent = sealed('ISRC')
+export const trace = sealed('LINE')
 export const ground = sealed('GND')
 
 export const DOWN = { rot: 1 } // primer terminal arriba, segundo abajo
