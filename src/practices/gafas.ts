@@ -8,12 +8,12 @@ export const gafas: Practice[] = [
     title: 'Un brillo que se ajusta solo',
     piece: 'Sensor de luz',
     skill: 'Convertir la corriente de un sensor en tensión',
-    spot: [400, 262],
+    spot: [397, 300],
     brief:
       'El fotodiodo deja pasar 2 µA en una habitación y 50 µA a pleno sol. El conversor mide tensión, no corriente, y se satura por encima de 1,5 V. Haz que distinga bien los dos extremos.',
     start: {
       parts: [
-        rail('V1', 13, 4, { label: '1,8 V', value: 1.8, p: { imax: 0.5 } }),
+        rail('V1', 13, 4, { label: 'Alimentación', value: 1.8, p: { imax: 0.5 } }),
         photodiode('PD1', 13, 7, { rot: 3, value: 2e-6, label: 'Fotodiodo' }),
         input('P1', 23, 10, { label: 'ADC', p: { vmax: 2 } }),
         ground('G1', 13, 17),
@@ -55,7 +55,7 @@ export const gafas: Practice[] = [
     title: 'Una vibración desde 1,8 V',
     piece: 'Motor de vibración',
     skill: 'Saturar un transistor bipolar',
-    spot: [668, 330],
+    spot: [330, 121],
     brief:
       'El chip de las gafas trabaja a 1,8 V y sus pines dan 4 mA como mucho. El vibrador pide 80 mA. El transistor ya está en la placa: conéctalo y calcula su base para que conduzca del todo incluso con un transistor malo del lote.',
     start: {
@@ -109,12 +109,12 @@ export const gafas: Practice[] = [
     title: 'La batería se vacía guardada en el cajón',
     piece: 'Batería de la patilla',
     skill: 'Encontrar un consumo en reposo midiendo',
-    spot: [700, 250],
+    spot: [428, 124],
     brief:
       'Plegadas y dormidas, las gafas deberían durar más de dos meses. Duran un día. Todo funciona, así que no hay ninguna pieza rota: enciende, mide la corriente de cada rama y corrige las que sobran.',
     start: {
       parts: [
-        rail('V1', 10, 4, { label: 'Batería 160 mAh', value: 3.7, p: { imax: 1 } }),
+        rail('V1', 10, 4, { label: 'Batería', value: 3.7, p: { imax: 1 } }),
         chip('P1', 23, 4, { rot: 2, label: 'Chip dormido', value: 15e-6, p: { vmax: 4.3 } }),
         { id: 'R1', kind: 'R', x: 10, y: 8, rot: 1, value: 1000, fixed: true },
         button('S1', 10, 14, { ...DOWN, label: 'Patilla' }),
@@ -171,15 +171,15 @@ export const gafas: Practice[] = [
     title: 'Dar voz a unas gafas mudas',
     piece: 'Micrófonos',
     skill: 'Diseñar un amplificador de audio con acoplo',
-    spot: [150, 335],
+    spot: [92, 340],
     brief:
       'El micrófono entrega unos 20 mV montados sobre una tensión continua. El conversor quiere la voz centrada en 1,65 V y con un tamaño de entre 1 y 2,5 V de pico a pico. Faltan las piezas que acoplan y amplifican.',
     start: {
       parts: [
-        rail('V1', 9, 4, { label: '3,3 V', value: 3.3, p: { imax: 0.5 } }),
+        rail('V1', 9, 4, { label: 'Alimentación', value: 3.3, p: { imax: 0.5 } }),
         { id: 'R1', kind: 'R', x: 9, y: 7, rot: 1, value: 2200, fixed: true, sealed: true },
         mic('MK1', 8, 10, { label: 'Micrófono', wave: { type: 'sine', dc: 300e-6, amp: 5e-6, freq: 1000 } }),
-        opamp('U1', 21, 11, { label: '3,3 V' }),
+        opamp('U1', 21, 11),
         { id: 'R2', kind: 'R', x: 15, y: 8, rot: 1, value: 100e3, fixed: true, sealed: true },
         { id: 'R3', kind: 'R', x: 15, y: 15, rot: 1, value: 100e3, fixed: true, sealed: true },
         ground('G1', 15, 18),

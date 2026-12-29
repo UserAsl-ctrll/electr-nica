@@ -63,7 +63,7 @@ export const dron: Practice[] = [
     title: 'El MOSFET muere al apagar el motor',
     piece: 'Variador (ESC)',
     skill: 'Proteger un transistor de una carga inductiva',
-    spot: [268, 205],
+    spot: [268, 211],
     brief:
       'El motor ya gira y regulas su velocidad encendiendo y apagando el MOSFET 20 000 veces por segundo. En cada apagado aparece un pico que destruye el transistor, aunque la batería solo tenga 4,2 V. Míralo en el osciloscopio y elimínalo.',
     start: {
@@ -117,7 +117,7 @@ export const dron: Practice[] = [
     title: 'Rayas en el vídeo al acelerar',
     piece: 'Cámara FPV',
     skill: 'Diseñar un filtro LC de alimentación',
-    spot: [400, 515],
+    spot: [400, 502],
     brief:
       'Los motores meten 1 V de rizado a 20 kHz en la línea de 5 V y la cámara lo pinta como rayas. Limpia su alimentación sin robarle tensión: la cámara consume 300 mA.',
     start: {
@@ -172,15 +172,15 @@ export const dron: Practice[] = [
     title: 'Medir 20 A con una entrada de 3,3 V',
     piece: 'Placa de potencia',
     skill: 'Amplificar una señal pequeña con un operacional',
-    spot: [400, 245],
+    spot: [384, 205],
     brief:
       'Toda la corriente de los motores vuelve por una resistencia de 5 mΩ. A 20 A deja solo 100 mV, muy poco para medir bien. Amplifícala para aprovechar el rango del conversor.',
     start: {
       parts: [
         returnCurrent('I1', 8, 8, { label: 'Retorno motores', value: 20 }),
-        { id: 'RS', kind: 'R', x: 10, y: 11, rot: 1, value: 0.005, label: 'Shunt', fixed: true, sealed: true, p: { pmax: 3 } },
-        ground('G1', 10, 16),
-        opamp('U1', 17, 7, { label: '3,3 V' }),
+        { id: 'RS', kind: 'R', x: 9, y: 11, rot: 1, value: 0.005, label: 'Shunt', fixed: true, sealed: true, p: { pmax: 3 } },
+        ground('G1', 9, 16),
+        opamp('U1', 17, 7),
         input('P1', 24, 7, { label: 'ADC' }),
       ],
       wires: [['I1.o', 'RS.a'], ['RS.b', 'G1.g'], ['RS.a', 'U1.p'], ['U1.o', 'P1.o']],
@@ -228,7 +228,7 @@ export const dron: Practice[] = [
     title: 'De 16 V a 5 V sin quemar nada',
     piece: 'Conversor de 5 V (BEC)',
     skill: 'Diseñar un convertidor reductor',
-    spot: [400, 395],
+    spot: [401, 406],
     brief:
       'El receptor y la cámara piden 5 V y 1 A, pero la batería da 16 V. Un regulador lineal tiraría 11 W en calor. El conmutador ya alterna entre 16 V y 0 V: ajusta su ciclo y ponle el filtro que falta.',
     start: {

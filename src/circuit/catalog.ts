@@ -86,8 +86,8 @@ const source: Spec['build'] = (part, net, emit, inner) => {
   return emit({ k: 'R', n: [n, out], r: part.p?.rout ?? 0.05 })
 }
 
-const overcurrent = (max: number, what: string) => (u: Usage) =>
-  u.iAvg > max ? `${what} da como mucho ${fmt(max, 'A')} y le piden ${fmt(u.iAvg, 'A')}.` : null
+const overcurrent = (max: number) => (u: Usage) =>
+  u.iAvg > max ? `Da como mucho ${fmt(max, 'A')} y le piden ${fmt(u.iAvg, 'A')}.` : null
 
 export const CATALOG: Record<Kind, Spec> = {
   R: {
@@ -170,7 +170,7 @@ export const CATALOG: Record<Kind, Spec> = {
   OA: {
     name: 'Operacional', ref: 'U', pins: { n: [-3, -1], p: [-3, 1], o: [3, 0] }, body: [-2, -2, 2, 2], across: ['o', null],
     build: (p, n, emit) => emit({ k: 'OA', n: [n('p'), n('n'), n('o')], vdd: p.p?.vdd ?? 3.3, gain: 1e5 }),
-    limit: overcurrent(0.03, 'La salida del operacional'),
+    limit: overcurrent(0.03),
   },
   LDO: {
     name: 'Regulador 3,3 V', ref: 'U', pins: { i: [-3, 0], o: [3, 0], g: [0, 2] }, body: [-2, -1, 2, 1], across: ['i', 'o'],
@@ -179,7 +179,7 @@ export const CATALOG: Record<Kind, Spec> = {
       emit({ k: 'R', n: [n('i'), n('g')], r: 1e5 }) // consumo propio del regulador
       return emit({ k: 'LDO', n: [n('i'), n('o'), n('g')], vref: 3.3, rout: 0.1, rdrop: 0.4 })
     },
-    limit: (u) => (u.p > 0.5 ? `Disipa ${fmt(u.p, 'W')} y aguanta 500 mW.` : overcurrent(0.5, 'El regulador')(u)),
+    limit: (u) => (u.p > 0.5 ? `Disipa ${fmt(u.p, 'W')} y aguanta 500 mW.` : overcurrent(0.5)(u)),
   },
   SW: {
     name: 'Pulsador', ref: 'S', pins: twoPins, body: slab, across: ['a', 'b'],
@@ -203,11 +203,11 @@ export const CATALOG: Record<Kind, Spec> = {
   },
   RAIL: {
     name: 'Alimentación', ref: 'V', pins: o, body: [-3, -3, 3, -1], across: ['o', null], build: source,
-    limit: (u, p) => overcurrent(p.p?.imax ?? 5, p.label ?? 'La fuente')(u),
+    limit: (u, p) => overcurrent(p.p?.imax ?? 5)(u),
   },
   PIN: {
     name: 'Salida del chip', ref: 'P', pins: o, body: box, across: ['o', null], build: source,
-    limit: (u, p) => overcurrent(p.p?.imax ?? 0.04, p.label ?? 'El pin')(u),
+    limit: (u, p) => overcurrent(p.p?.imax ?? 0.04)(u),
   },
   IN: {
     name: 'Entrada del chip', ref: 'P', pins: o, body: box, across: ['o', null],

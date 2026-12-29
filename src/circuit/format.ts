@@ -9,12 +9,7 @@ export function fmt(x: number, unit: string, digits = 3): string {
   if (a < 1e-13) return `0 ${unit}`
   const [m, p] = PREFIX.find(([m]) => a >= m * 0.9995) ?? PREFIX[PREFIX.length - 1]
   const n = Number((x / m).toPrecision(digits))
-  return `${String(n).replace('.', ',')} ${p}${unit}`
-}
-
-/** Valor compacto para rotular una pieza: 4700 → "4k7", 1e-7 → "100n" */
-export function fmtPart(x: number, unit: 'Ω' | 'F' | 'H'): string {
-  return fmt(x, unit).replace(',0 ', ' ')
+  return `${String(n).replace('.', ',').replace('-', '−')} ${p}${unit}`
 }
 
 const MULT: Record<string, number> = {

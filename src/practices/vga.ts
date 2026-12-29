@@ -8,11 +8,11 @@ export const vga: Practice[] = [
     title: 'La tarjeta arranca con basura en pantalla',
     piece: 'Condensador de reset',
     skill: 'Calcular un retardo RC',
-    spot: [262, 262],
+    spot: [252, 262],
     brief:
       'Al dar corriente, el chip gráfico necesita unos milisegundos para estabilizarse antes de empezar. Su entrada RESET lo mantiene parado mientras esté por debajo de 3,5 V. Haz que tarde entre 20 y 100 ms en subir.',
     start: {
-      parts: [rail('V1', 13, 4, { label: '5 V', value: 5, p: { imax: 2 } }), input('P1', 23, 10, { label: 'RESET', p: { vmax: 5.5 } }), ground('G1', 13, 17)],
+      parts: [rail('V1', 13, 4, { label: 'Alimentación', value: 5, p: { imax: 2 } }), input('P1', 23, 10, { label: 'RESET', p: { vmax: 5.5 } }), ground('G1', 13, 17)],
       wires: [['V1.o', 'P1.o']],
     },
     tray: ['R', 'C'],
@@ -178,7 +178,7 @@ export const vga: Practice[] = [
     title: 'Oscurecer las líneas impares',
     piece: 'Puente de scanlines',
     skill: 'Conmutar una resistencia con un transistor',
-    spot: [300, 190],
+    spot: [295, 194],
     brief:
       'Para imitar un televisor antiguo, las líneas impares deben verse a media luz. El chip activa una señal en esas líneas. Haz que la salida baje a la mitad cuando está activa y no cambie nada cuando no lo está.',
     start: {

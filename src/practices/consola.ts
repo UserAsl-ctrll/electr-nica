@@ -31,7 +31,7 @@ export const consola: Practice[] = [
       'Sobran 3,3 − 1,9 = 1,4 V. Divide esa tensión entre la corriente que buscas.',
       'Para 6 mA: 1,4 / 0,006 ≈ 233 Ω. El valor comercial más cercano es 240 Ω, y 220 Ω también sirve.',
     ],
-    real: 'El pin tiene su propia resistencia interna, de unos 25 Ω, así que mediras algo menos de lo calculado. El cátodo del LED es la pata corta, la del lado plano.',
+    real: 'El pin tiene su propia resistencia interna, de unos 25 Ω, así que medirás algo menos de lo calculado. El cátodo del LED es la pata corta, la del lado plano.',
     solution: { cut: [['P1.o', 'LED1.a']], add: [R('R1', 15, 5, { value: 220 })], wires: [['P1.o', 'R1.a'], ['R1.b', 'LED1.a']] },
     exam: (pick) => {
       const v = pick([5, 9, 12])
@@ -49,11 +49,11 @@ export const consola: Practice[] = [
     title: 'El botón que se pulsa solo',
     piece: 'Botones',
     skill: 'Fijar el nivel de una entrada con un pull-up',
-    spot: [430, 455],
+    spot: [407, 480],
     brief:
       'Al pulsar, la entrada baja a 0 V y el ESP32 lo ve. Al soltar, la entrada no está conectada a nada: queda flotando y el chip lee pulsaciones que nadie ha hecho. Dale un nivel fijo.',
     start: {
-      parts: [rail('V1', 15, 4, { label: '3,3 V', value: 3.3, p: { imax: 0.5 } }), button('S1', 15, 13, DOWN), input('P1', 23, 9, { label: 'GPIO 0', p: { bias: 1.65 } }), ground('G1', 15, 17)],
+      parts: [rail('V1', 15, 4, { label: 'Alimentación', value: 3.3, p: { imax: 0.5 } }), button('S1', 15, 13, DOWN), input('P1', 23, 9, { label: 'GPIO 0', p: { bias: 1.65 } }), ground('G1', 15, 17)],
       wires: [['S1.a', 'P1.o'], ['S1.b', 'G1.g']],
     },
     tray: ['R'],
@@ -92,7 +92,7 @@ export const consola: Practice[] = [
     title: 'Medir la batería sin gastarla',
     piece: 'Batería',
     skill: 'Diseñar un divisor de tensión',
-    spot: [585, 330],
+    spot: [560, 452],
     brief:
       'La consola debe mostrar cuánta batería queda. La batería llega a 4,2 V y el conversor del ESP32 solo mide hasta 3,1 V. Además, este circuito está siempre conectado, así que no puede gastar casi nada.',
     start: {
@@ -142,7 +142,7 @@ export const consola: Practice[] = [
     title: '4,2 V directos matan el ESP32',
     piece: 'Regulador',
     skill: 'Elegir entre divisor y regulador para alimentar',
-    spot: [330, 385],
+    spot: [331, 384],
     brief:
       'Muchos esquemas que circulan por redes llevan la batería directa al ESP32. El chip admite entre 3,0 y 3,6 V, y su consumo salta de 1 a 300 mA cuando transmite. Dale una alimentación que aguante los dos casos.',
     start: {
@@ -192,12 +192,12 @@ export const consola: Practice[] = [
     title: 'Se reinicia al encender el WiFi',
     piece: 'Módulo ESP32',
     skill: 'Dimensionar un condensador de desacoplo',
-    spot: [300, 205],
+    spot: [258, 268],
     brief:
       'La tensión media es perfecta, pero cada vez que la radio arranca el consumo salta 300 mA en un microsegundo. El regulador y sus pistas tardan en reaccionar, la tensión cae por debajo de 3 V y el chip se reinicia.',
     start: {
       parts: [
-        rail('V1', 9, 5, { label: 'Regulador 3,3 V', value: 3.3, p: { imax: 1, rout: 0.3, ls: 5e-6 } }),
+        rail('V1', 9, 5, { label: 'Regulador', value: 3.3, p: { imax: 1, rout: 0.3, ls: 5e-6 } }),
         chip('P1', 24, 9, { rot: 2, label: 'ESP32 3V3', wave: { type: 'pulse', lo: 0.35, hi: 0.05, freq: 5000, duty: 0.3, edge: 1e-6 }, p: { cin: 100e-9 } }),
         ground('G1', 16, 16),
       ],
