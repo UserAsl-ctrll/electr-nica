@@ -139,7 +139,7 @@ def build():
     return a
 
 
-CAMERA = dict(target=(1, 12, 6), dist=600, elev=46, azim=-13, lens=100)
+CAMERA = dict(target=(1, 14, 6), dist=715, elev=46, azim=-13, lens=100)
 ZOOM = {
     'consumo': {'dist': 62}, 'haptico': {'dist': 50}, 'microfono': {'dist': 58, 'elev': 34}, 'pulso': {'dist': 60}, 'sensor-luz': {'dist': 46, 'elev': 34}, 'elevador': {'dist': 60},
 }

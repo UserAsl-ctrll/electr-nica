@@ -66,6 +66,8 @@ Los borradores se guardan en `$RENDER_TMP` (por defecto `/tmp/destripa-render`).
 
 `android/` es un contenedor nativo mínimo: una sola clase Java, sin librerías ni permisos (tampoco internet). Muestra la misma web de `dist/`, que viaja dentro del APK, así que no hay nada que mantener por duplicado. `src/ui/native.ts` y `MainActivity.java` se reparten copiar, guardar e imprimir.
 
+Funciona desde Android 8, con Android System WebView 113 o posterior (se actualiza solo desde Play Store).
+
 Para compilar hacen falta JDK 17 o posterior y `ANDROID_HOME` con `platforms;android-36` y `build-tools;36.0.0`. La firma se lee del archivo que indique `DESTRIPA_FIRMA` (o `android/firma.properties`):
 
 ```
