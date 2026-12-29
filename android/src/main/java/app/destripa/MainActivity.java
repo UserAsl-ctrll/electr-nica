@@ -11,6 +11,7 @@ import android.print.PrintManager;
 import android.view.View;
 import android.view.WindowInsets;
 import android.webkit.JavascriptInterface;
+import android.webkit.RenderProcessGoneDetail;
 import android.webkit.WebResourceRequest;
 import android.webkit.WebResourceResponse;
 import android.webkit.WebView;
@@ -108,6 +109,14 @@ public class MainActivity extends Activity {
         public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
             Uri url = request.getUrl();
             return !url.toString().startsWith(HOME);
+        }
+
+        /** Android puede cerrar el motor web para liberar memoria: se vuelve a abrir donde estaba. */
+        @Override
+        public boolean onRenderProcessGone(WebView view, RenderProcessGoneDetail detail) {
+            if (detail.didCrash()) return false;
+            recreate();
+            return true;
         }
     }
 

@@ -190,7 +190,7 @@ def build():
     dk = mat('#1b1c21', 0, 0.5, wear=0)
     B.text('1300', 13, dk, 2, 5, 30.26, font=kit.FONT)
     B.text('4S  14,8 V  95C', 4.6, dk, 4, -7, 30.26)
-    B.text('mAh', 4, dk, 24, 1.8, 30.26)
+    B.text('mAh', 4, dk, 20, 1.8, 30.26)
     for k, col in enumerate(('#c81e1a', '#141418')):
         s = B.world(-37, 6 - k * 12, 20)
         w.tube([tuple(s), tuple(B.world(-46, 6 - k * 11, 17)), tuple(B.world(-54, 14 - k * 8, 7)), tuple(B.world(-48, 27 - k * 7.2, 5))], 1.75, RUBBER_WIRE(col))
@@ -213,7 +213,7 @@ def build():
     return a
 
 
-CAMERA = dict(target=(26, -17, 6), dist=770, elev=56, azim=-10, lens=100)
+CAMERA = dict(target=(24, -12, 6), dist=865, elev=56, azim=-10, lens=100)
 ZOOM = {
     'motor-mosfet': {'dist': 150, 'elev': 24, 'azim': -30, 'fstop': 16}, 'diodo-volante': {'dist': 80, 'elev': 52}, 'filtro-camara': {'dist': 150, 'elev': 34, 'azim': 150, 'fstop': 16},
     'corriente': {'dist': 72, 'elev': 66, 'azim': 14}, 'buck': {'dist': 70}, 'interruptor-alto': {'dist': 70}, 'alarma-bateria': {'dist': 100},
