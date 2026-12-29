@@ -61,10 +61,12 @@ function PartView({ part, run }: { part: Part; run?: Run }) {
   }
   const glow = part.kind === 'LED' && run ? Math.min(1, Math.sqrt(run.usage[part.id].iAvg / 0.01)) : 0
   const upright = (part.rot ?? 0) % 2 === 1
-  const three = ['NMOS', 'PMOS', 'NPN'].includes(part.kind)
+  const three = ['NMOS', 'PMOS', 'NPN', 'PNP'].includes(part.kind)
+  const pot = part.kind === 'POT' && !(part.rot ?? 0)
   const big = part.kind === 'OA' || part.kind === 'LDO'
   const value = partValue(part)
-  const [tx, ty, anchor] = three ? [(part.x + 2) * G - 6, part.y * G - 2, 'start'] as const
+  const [tx, ty, anchor] = three ? [(part.x + 2) * G - 6, part.y * G - [2, 18, 2, -14][part.rot ?? 0], 'start'] as const
+    : pot ? [part.x * G - 18, part.y * G - 2, 'end'] as const
     : big ? [part.x * G, y0 * G - (value ? 24 : 8), 'middle'] as const
     : upright ? [part.x * G + (CLEAR[part.kind] ?? 24), part.y * G - 2, 'start'] as const
     : [part.x * G, part.y * G - (value ? 44 : 28), 'middle'] as const

@@ -40,8 +40,9 @@ describe.skipIf(!installed)('igual que ngspice', () => {
     const mine = runScenario(circuit, s, timing)
     const stats = (t: number[], v: number[], from: number) => {
       let sum = 0
-      let min = Infinity
-      let max = -Infinity
+      const first = t[0] < from ? [] : [v[0]]
+      let min = Math.min(...first)
+      let max = Math.max(...first)
       let span = 0
       for (let k = 1; k < t.length; k++) {
         if (t[k] < from) continue

@@ -78,11 +78,13 @@ def build():
     k = s.at(0, 0, 0, 90, (90, 0))
     k.prism(round_rect(120, 18.4, 0.6), 0.9, zn, x=2, y=4.5, bevel=0.15)
     dsub15(b.at(W / 2 + 2.2, 13, 6.4, 90, (90, 0)))
+    a['buffer-video'] = b.world(W / 2 + 6, 13, 6)
     return a
 
 
 CAMERA = dict(target=(4, -5, 0), dist=590, elev=57, azim=14, lens=100)
 ZOOM = {
+    'buffer-video': {'dist': 170, 'azim': 58, 'elev': 24},
     'reset': {'dist': 120, 'azim': -30, 'elev': 34}, 'niveles': {'dist': 150, 'azim': -14, 'elev': 36}, 'nand': {'dist': 135, 'azim': -25},
     'dac': {'dist': 125, 'azim': -38, 'elev': 36}, 'sincronismo': {'dist': 95, 'azim': -20, 'elev': 24}, 'scanline': {'dist': 100},
 }

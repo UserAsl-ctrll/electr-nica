@@ -1,5 +1,5 @@
 import { fmt } from '../circuit/format'
-import { C, DOWN, GND, NMOS, R, ground, input, load, pin, rail } from './kit'
+import { C, DOWN, GND, NMOS, NPN, R, ground, input, load, pin, rail } from './kit'
 import type { Practice } from './types'
 
 export const vga: Practice[] = [
@@ -308,6 +308,50 @@ export const vga: Practice[] = [
     exam: (pick) => {
       const n = pick([3, 4, 5, 6, 8])
       return { text: `¿Cuántas combinaciones distintas de entrada tiene una puerta de ${n} entradas?`, answer: 2 ** n, unit: '', tol: 0.001, why: `Cada entrada vale 0 o 1: 2 elevado a ${n} = ${2 ** n}` }
+    },
+  },
+  {
+    id: 'buffer-video',
+    title: 'La imagen se apaga al enchufar el monitor',
+    piece: 'Salida al monitor',
+    skill: 'Dar corriente con un seguidor de emisor',
+    brief:
+      'El conversor saca una señal de 0,7 V perfecta mientras no hay nada conectado. Pero tiene 1 kΩ de resistencia interna, y el cable con el monitor suman 150 Ω: al enchufarlos, la imagen casi desaparece. Dale fuerza sin cambiar la señal.',
+    start: {
+      parts: [
+        pin('P1', 9, 9, { label: 'Conversor', wave: { type: 'sine', dc: 2.4, amp: 0.35, freq: 1e6 }, p: { rout: 1000, imax: 0.005 } }),
+        rail('V1', 18, 4, { label: 'Alimentación', value: 5 }), load('X1', 25, 13, { rot: 1, value: 150, label: 'Monitor' }), ground('G1', 25, 17),
+      ],
+      wires: [['P1.o', 'X1.a'], ['X1.b', 'G1.g']],
+    },
+    tray: ['NPN', 'R', 'C'],
+    bench: {
+      scenarios: [{ name: 'Con el monitor' }],
+      checks: [
+        { label: 'Señal en el monitor, pico a pico', measure: { v: 'X1.a' }, stat: 'pp', min: 0.6, max: 0.75 },
+        { label: 'Corriente que pone el conversor', measure: { i: 'P1' }, stat: 'max', max: 0.0005 },
+      ],
+      timing: { stop: 4e-6, steps: 4000, from: 2e-6, init: 'op' },
+    },
+    probe: 'X1.a',
+    idea: [
+      'Un transistor con el colector en la alimentación y la carga en el emisor copia en el emisor lo que hay en la base, 0,7 V más abajo. No amplifica tensión: amplifica corriente. Se llama seguidor de emisor.',
+      'Visto desde la base, el monitor parece cien veces más ligero: 150 Ω se convierten en 15 kΩ. El conversor apenas nota que está ahí.',
+    ],
+    formulas: [
+      { f: 'V_emisor = V_base − 0,7 V', d: 'La señal pasa entera; solo baja su nivel fijo.' },
+      { f: 'R_vista = hFE · R_carga', d: 'Lo que nota quien mueve la base.' },
+    ],
+    hints: ['Hace falta alguien que ponga la corriente en lugar del conversor.', 'Transistor NPN: colector a 5 V, base al conversor y emisor al monitor.', 'No hace falta ninguna resistencia: el propio monitor lleva el emisor a masa.'],
+    real: 'El nivel fijo que queda se quita con un condensador en serie. Los 150 Ω son una resistencia de 75 Ω en la tarjeta y otra en el monitor: igualan el cable para que la imagen no rebote y salgan sombras.',
+    solution: {
+      cut: [['P1.o', 'X1.a']], add: [NPN('Q1', 17, 9, { model: 'MMBT3904' })],
+      wires: [['P1.o', 'Q1.b'], ['V1.o', 'Q1.c'], ['Q1.e', 'X1.a']],
+    },
+    exam: (pick) => {
+      const h = pick([50, 100, 200])
+      const r = pick([75, 150, 470])
+      return { text: `Un seguidor de emisor con hFE ${h} alimenta ${r} Ω. ¿Qué resistencia se ve desde la base? Usa R = hFE · R_carga.`, answer: h * r, unit: 'Ω', why: `${h} · ${r} Ω = ${fmt(h * r, 'Ω')}` }
     },
   },
 ]

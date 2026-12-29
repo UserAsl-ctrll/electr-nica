@@ -189,6 +189,11 @@ def build():
     for y, L, h in ((92, 17, 16), (72, 17, 16), (50, 16, 30), (28, 17, 16), (6, 17, 16)):
         k.box(24, L, h, m, 9, y, 0, bevel=0.4)
         k.box(0.1, L - 3, h - 3, PLASTIC('#101114'), -3.04, y, 1.5, bevel=0)
+        if h < 20:  # dos USB apilados: chapa intermedia y lengüetas azules
+            k.box(0.6, L - 3, 1.2, m, -3.2, y, 7.4, bevel=0.05)
+            for z in (3.4, 10.4):
+                k.box(0.6, 10.6, 2, mat('#2a63c4', 0, 0.4), -3.2, y, z, bevel=0.1)
+    a['chispa-usb'] = k.world(-3, 17, 8)
     for i, (y, c1) in enumerate(((-20, '#5fa8d8'), (-33, '#7cc04a'), (-46, '#e88fa8'))):
         j = k.at(4, y)
         j.box(15, 12, 13, PLASTIC('#17181c', 0.4), bevel=0.4)
@@ -241,6 +246,7 @@ def build():
 
 CAMERA = dict(target=(0, -8, 0), dist=960, elev=57, azim=-16, lens=100)
 ZOOM = {
+    'chispa-usb': {'dist': 170, 'azim': -58, 'elev': 24},
     'vrm': {'dist': 170, 'azim': 38, 'elev': 34}, 'bus-i2c': {'dist': 95, 'azim': -14, 'elev': 54}, 'histeresis': {'dist': 115, 'azim': -20, 'elev': 40}, 'terminacion': {'dist': 100, 'azim': -20, 'elev': 50},
     'pila-reloj': {'dist': 150, 'azim': -24}, 'auriculares': {'dist': 150, 'azim': 20, 'elev': 32},
 }

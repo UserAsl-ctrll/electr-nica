@@ -481,3 +481,45 @@ def xt60(f, tone='#e8b81f'):
     for x in (-3.6, 3.6):
         f.cyl(2.3, 0.02, mat('#0b0b0d', 0, 0.8), x, 0, 16, bevel=0)
         f.lathe([(1.3, 0), (1.75, 0), (1.75, 0.6), (1.3, 0.6)], GOLD(), x, 0, 15.6)
+
+
+def glass_diode(f, z=0.95, length=10.16, pads=True):
+    """Diodo Zener de cristal: cuerpo ámbar, dado dentro y anillo negro en el cátodo (hacia +x)."""
+    f.lathe([(0, -2), (0.7, -2), (0.93, -1.75), (0.93, 1.75), (0.7, 2), (0, 2)], mat('#e0702a', 0, 0.06, glass=0.55, coat=1, ior=1.5, wear=0), z=z, axis='x', smooth=80)
+    f.lathe([(0.9, 0.95), (0.945, 0.95), (0.945, 1.5), (0.9, 1.5)], mat('#141416', 0, 0.35), z=z, axis='x')
+    for k in (-1, 1):
+        e = k * length / 2
+        f.tube([(k * 1.9, 0, z), (e - k * 0.9, 0, z), (e - k * 0.2, 0, z - 0.3), (e, 0, z - 0.95), (e, 0, -0.5)], 0.25, TIN())
+        if pads:
+            f.pad(e, 0, 1.7, 1.7, hole=0.8, shape='round', solder=False)
+    if pads:
+        f.silk_box(4.8, 2.4)
+
+
+def pot(f):
+    """Potenciómetro de mando de 16 mm: lata de acero, patas delante y eje estriado hacia arriba."""
+    f.lathe([(0, 1.6), (8, 1.6), (8.3, 1.9), (8.3, 8), (7.9, 8.6), (0, 8.6)], STEEL(), seg=96)
+    f.box(17, 5, 1.6, mat('#7a4a22', 0, 0.45, grain=0.02, scale=8), y=-9.4, z=1.6, bevel=0.1)
+    f.box(16.4, 5, 7, STEEL(), y=-5.6, z=1.6, bevel=0.3)
+    for x in (-5, 0, 5):
+        f.box(1.5, 5, 0.6, TIN(), x, -13.4, 2.1, bevel=0.1)
+        f.box(1.5, 0.6, 3.2, TIN(), x, -15.8, -0.5, bevel=0.1)
+        f.pad(x, -15.8, 2.4, 2.4, hole=1.1, shape='round')
+    f.box(1.6, 3, 1.6, STEEL(), 6.8, 4.6, 8.4, bevel=0.2)
+    brass = mat('#c9a14a', 1, 0.28)
+    f.cyl(3.5, 5.6, brass, z=8.4, bevel=0.15)
+    for i in range(6):
+        f.lathe([(3.4, 0), (3.62, 0.22), (3.4, 0.44)], brass, z=10 + i * 0.6, smooth=180)
+    k = [((3 if i % 2 else 2.72) * math.cos(math.radians(i * 10)), (3 if i % 2 else 2.72) * math.sin(math.radians(i * 10))) for i in range(36)]
+    f.prism(k, 8.5, ALU(), z=14, bevel=0.2)
+    f.box(6.2, 0.6, 6, mat('#26272b', 1, 0.6), z=16.55, bevel=0)
+
+
+def film_cap(f, w=12, d=5, h=10, tone='#c62f24', lines=('1µF', '63V')):
+    """Condensador de película en su caja de plástico."""
+    f.box(w, d, h, mat(tone, 0, 0.3, coat=0.2, grain=0.006, scale=6), z=0.3, bevel=0.35)
+    for i, s in enumerate(lines):
+        f.text(s, d * 0.36, WHITE_INK(), 0, d * (0.2 - 0.42 * i), h + 0.302)
+    for k in (-1, 1):
+        f.pad(k * w * 0.42, 0, 1.8, 1.8, hole=0.8, shape='round', solder=False)
+    f.silk_box(w + 0.8, d + 0.8)

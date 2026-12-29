@@ -58,6 +58,7 @@ def build():
     b.text('BT 5.4', 1.9, ink, -44, 0, 1.303)
     qfn(b.at(-28, 0), 7, ['nRF5340', 'QKAA'], 10, 0.5, size=0.95)
     qfn(b.at(-14, 1), 4, ['PMIC'], 6, 0.5, size=0.8)
+    a['dos-voltajes'] = b.world(-28, 0, 1)
     choke(b.at(-6, 1), 3.2, 1.5, '2R2')
     a['consumo'] = b.world(-14, 1, 1)
     # Excitación del vibrador
@@ -141,5 +142,6 @@ def build():
 
 CAMERA = dict(target=(1, 14, 6), dist=715, elev=46, azim=-13, lens=100)
 ZOOM = {
+    'dos-voltajes': {'dist': 62, 'azim': -16},
     'consumo': {'dist': 62}, 'haptico': {'dist': 50}, 'microfono': {'dist': 58, 'elev': 34}, 'pulso': {'dist': 60}, 'sensor-luz': {'dist': 46, 'elev': 34}, 'elevador': {'dist': 60},
 }

@@ -237,8 +237,9 @@ export function solve(devices: Device[], nodes: number, tran?: Transient): Solut
         }
         case 'Q': {
           const [C, B, E] = d.n
-          const vbe = limit(at(x, B) - at(x, E), 2 * j, VT, d.is)
-          const vbc = limit(at(x, B) - at(x, C), 2 * j + 1, VT, d.is)
+          const s = d.p ? -1 : 1 // un PNP es un NPN visto en un espejo
+          const vbe = limit(s * (at(x, B) - at(x, E)), 2 * j, VT, d.is)
+          const vbc = limit(s * (at(x, B) - at(x, C)), 2 * j + 1, VT, d.is)
           const [icc, gf] = junction(vbe, d.is, VT)
           const [iec, gr] = junction(vbc, d.is, VT)
           const ic = icc - iec * (1 + 1 / d.br)
@@ -254,7 +255,7 @@ export function solve(devices: Device[], nodes: number, tran?: Transient): Solut
             add(n, B, gbe + gbc)
             add(n, E, -gbe)
             add(n, C, -gbc)
-            if (n > 0) b[n - 1] -= i - gbe * vbe - gbc * vbc
+            if (n > 0) b[n - 1] -= s * (i - gbe * vbe - gbc * vbc)
           }
           break
         }
@@ -398,9 +399,10 @@ export function solve(devices: Device[], nodes: number, tran?: Transient): Solut
         return fet(at(x, d.n[1]) - at(x, d.n[2]), at(x, d.n[0]) - at(x, d.n[2]), d)[0]
       case 'Q': {
         const [C, B, E] = d.n
-        const icc = junction(at(x, B) - at(x, E), d.is, VT)[0]
-        const iec = junction(at(x, B) - at(x, C), d.is, VT)[0]
-        return icc - iec * (1 + 1 / d.br)
+        const s = d.p ? -1 : 1
+        const icc = junction(s * (at(x, B) - at(x, E)), d.is, VT)[0]
+        const iec = junction(s * (at(x, B) - at(x, C)), d.is, VT)[0]
+        return s * (icc - iec * (1 + 1 / d.br))
       }
       case 'LDO':
         return ldoCurrent(at(x, d.n[0]), at(x, d.n[1]), at(x, d.n[2]), d).i

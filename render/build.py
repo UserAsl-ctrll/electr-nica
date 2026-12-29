@@ -1,7 +1,7 @@
 """Renderiza los aparatos. Uso: python build.py [aparato...] [--borrador] [--sin-macros] [--solo=práctica,...]
 
 Genera en src/assets: `aparatos/<id>.webp`, `piezas/<práctica>.webp` (macro) y `puntos.json`
-(dónde cae cada práctica en la foto, sacado del propio modelo 3D).
+(dónde cae cada práctica en la foto, sacado del propio modelo 3D). Con `--solo` no repite la foto del aparato.
 """
 import importlib
 import json
@@ -33,8 +33,11 @@ def device(name, draft, macros, only=None):
     if not only:
         kit.shoot(png, int(SIZE[0] * k), int(SIZE[1] * k), 24 if draft else 96)
         print(name, 'aparato', round(time.time() - t), 's', flush=True)
-    if not draft and not only:
-        kit.export(png, f'{OUT}/aparatos/{name}.webp', 86, fade=0.18)
+    if not draft:
+        if not only:
+            kit.export(png, f'{OUT}/aparatos/{name}.webp', 86, fade=0.18)
+        r = kit.bpy.context.scene.render
+        r.resolution_x, r.resolution_y = SIZE
         path = f'{OUT}/puntos.json'
         data = json.load(open(path)) if os.path.exists(path) else {}
         data[name] = {k: kit.project(p[0]) for k, p in spots.items()}
@@ -58,5 +61,5 @@ if __name__ == '__main__':
     sys.path.insert(0, HERE)
     args = [a for a in sys.argv[1:] if not a.startswith('--')]
     only = next((a[7:].split(',') for a in sys.argv if a.startswith('--solo=')), None)
-    for n in args or ['consola', 'vga', 'dron', 'gafas', 'placa']:
+    for n in args or ['consola', 'vga', 'dron', 'gafas', 'altavoz', 'placa']:
         device(n, '--borrador' in sys.argv, '--sin-macros' not in sys.argv, only)

@@ -323,4 +323,49 @@ export const consola: Practice[] = [
       }
     },
   },
+  {
+    id: 'usb-c',
+    title: 'Con algunos cables no carga',
+    piece: 'Conector USB-C',
+    skill: 'Pedir corriente a un cargador USB-C',
+    brief:
+      'Un cargador USB-C no da tensión hasta detectar una resistencia en uno de sus dos hilos CC. Aquí los dos comparten la misma, para ahorrar. Con cables sencillos funciona, pero los buenos llevan un chip en el hilo que sobra y el cargador se confunde.',
+    start: {
+      parts: [
+        pin('P1', 9, 6, { label: 'Hilo CC1', value: 5, p: { rout: 22e3 } }), pin('P2', 9, 13, { label: 'Hilo CC2', value: 5, p: { rout: 22e3 } }),
+        { id: 'R1', kind: 'R', x: 17, y: 10, rot: 1, value: 5100, fixed: true }, ground('G1', 17, 16), ground('G2', 24, 16),
+      ],
+      wires: [['P1.o', 'R1.a'], ['P2.o', 'R1.a'], ['R1.b', 'G1.g']],
+    },
+    tray: ['R', 'D'],
+    bench: {
+      // El hilo que no usa el cable queda al aire; en los cables con chip lleva 1 kΩ a masa.
+      scenarios: [
+        { name: 'Cable sencillo', set: { P2: { p: { rout: 1e9 } } } },
+        { name: 'Enchufado del revés', set: { P1: { p: { rout: 1e9 } } } },
+        { name: 'Cable con chip', set: { P2: { value: 0, p: { rout: 1000 } } } },
+      ],
+      checks: [
+        { label: 'Tensión en CC1', measure: { v: 'P1.o' }, min: 0.7, max: 1.16, in: ['Cable sencillo', 'Cable con chip'] },
+        { label: 'Tensión en CC2', measure: { v: 'P2.o' }, min: 0.7, max: 1.16, in: ['Enchufado del revés'] },
+      ],
+    },
+    probe: 'P1.o',
+    idea: [
+      'El cargador sube cada hilo CC con una resistencia y mide qué tensión queda. Si el aparato pone 5,1 kΩ a masa, sale un divisor con una tensión conocida, y eso significa «hay alguien, dale corriente». Hay dos hilos para que el conector funcione en las dos posiciones.',
+      'Con una sola resistencia para los dos, el chip del cable queda en paralelo con ella y hunde la tensión. El cargador cree que hay unos auriculares y no da corriente.',
+    ],
+    formulas: [
+      { f: 'V_CC = 5 V · R / (R + 22 kΩ)', d: '22 kΩ es la resistencia de un cargador de 1,5 A.' },
+      { f: 'R_total = 1 / (1/R_1 + 1/R_2)', d: 'Dos resistencias en paralelo.' },
+    ],
+    hints: ['Mide CC1 con el cable con chip: ¿por qué es tan baja?', 'Cada hilo necesita su propia resistencia a masa.', 'Quita el cable de CC2 a R1 y pon otra de 5,1 kΩ solo para CC2.'],
+    real: 'Este mismo fallo lo tuvo la primera Raspberry Pi 4, que no arrancaba con cargadores buenos. Si compras módulos USB-C baratos, comprueba que lleven dos resistencias marcadas «512».',
+    solution: { cut: [['P2.o', 'R1.a']], add: [R('R2', 24, 12, { rot: 1, value: 5100 })], wires: [['P2.o', 'R2.a'], ['R2.b', 'G2.g']] },
+    exam: (pick) => {
+      const pull = pick([10, 22, 56])
+      const v = (5 * 5.1) / (5.1 + pull)
+      return { text: `Un cargador sube el hilo CC a 5 V con ${pull} kΩ y el aparato pone 5,1 kΩ a masa. ¿Qué tensión queda?`, answer: v, unit: 'V', why: `5 V · 5,1 / (5,1 + ${pull}) = ${fmt(v, 'V')}` }
+    },
+  },
 ]

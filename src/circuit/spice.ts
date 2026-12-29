@@ -34,7 +34,7 @@ function line(d: Device, j: string, timing?: Timing): string[] {
       `DA_${j} ${d.n[d.p ? 2 : 0]} a_${j} DAV`, `VA_${j} a_${j} b_${j} ${d.bv - 0.05}`, `RA_${j} b_${j} ${d.n[d.p ? 0 : 2]} 0.1`,
       `.model DAV D(IS=1e-12 N=0.1)`,
     ]
-    case 'Q': return [`Q_${j} ${n} QM_${j}`, `.model QM_${j} NPN(IS=${d.is} BF=${d.bf} BR=${d.br})`]
+    case 'Q': return [`Q_${j} ${n} QM_${j}`, `.model QM_${j} ${d.p ? 'PNP' : 'NPN'}(IS=${d.is} BF=${d.bf} BR=${d.br})`]
     case 'OA': {
       const h = d.vdd / 2
       return [`BO_${j} oi_${j} 0 V=${h}+${h}*tanh(${d.gain}*V(${d.n[0]},${d.n[1]})/${h})`, `RO_${j} oi_${j} ${d.n[2]} ${OA_ROUT}`]

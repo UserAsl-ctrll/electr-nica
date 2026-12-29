@@ -1,5 +1,5 @@
-import { fmt } from '../circuit/format'
-import { C, D, DOWN, L, R, button, chip, ground, input, load, mic, motor, npn, opamp, photodiode, pin, rail } from './kit'
+import { es, fmt } from '../circuit/format'
+import { C, D, DOWN, L, NMOS, R, button, chip, ground, input, load, mic, motor, npn, opamp, photodiode, pin, rail } from './kit'
 import type { Practice } from './types'
 
 export const gafas: Practice[] = [
@@ -317,6 +317,53 @@ export const gafas: Practice[] = [
       const vout = pick([9, 12, 15])
       const d = (1 - vin / vout) * 100
       return { text: `Un elevador ideal pasa de ${fmt(vin, 'V')} a ${vout} V. ¿Qué ciclo de trabajo necesita, en %?`, answer: d, unit: '%', why: `1 − ${String(vin).replace('.', ',')} / ${vout} = ${String(Math.round(d * 10) / 10).replace('.', ',')} %` }
+    },
+  },
+  {
+    id: 'dos-voltajes',
+    title: 'Dos chips que no hablan el mismo voltaje',
+    piece: 'Procesador',
+    skill: 'Traducir un bus en los dos sentidos',
+    brief:
+      'El procesador trabaja a 1,8 V y el sensor a 3,3 V. Comparten un hilo por el que hablan los dos, por turnos. Unidos directamente, el procesador recibe más de los 2 V que aguanta. Tradúcelo en los dos sentidos.',
+    start: {
+      parts: [
+        rail('V1', 11, 5, { label: 'Lado de 1,8 V', value: 1.8 }), rail('V2', 22, 5, { label: 'Lado de 3,3 V', value: 3.3 }),
+        { id: 'R1', kind: 'R', x: 11, y: 8, rot: 1, value: 10e3, fixed: true, sealed: true }, { id: 'R2', kind: 'R', x: 22, y: 8, rot: 1, value: 10e3, fixed: true, sealed: true },
+        pin('P1', 8, 14, { label: 'Procesador', value: 0, p: { od: 1, imax: 0.02 } }), pin('P2', 25, 14, { rot: 2, label: 'Sensor', value: 0, p: { od: 1, imax: 0.02 } }),
+      ],
+      wires: [['V1.o', 'R1.a'], ['V2.o', 'R2.a'], ['R1.b', 'P1.o'], ['R2.b', 'P2.o'], ['P1.o', 'P2.o']],
+    },
+    tray: ['NMOS', 'D', 'R'],
+    bench: {
+      scenarios: [
+        { name: 'Habla el procesador', set: { P1: { wave: { type: 'pulse', lo: 0, hi: 3.3, freq: 100e3, duty: 0.5 } } } },
+        { name: 'Habla el sensor', set: { P2: { wave: { type: 'pulse', lo: 0, hi: 3.3, freq: 100e3, duty: 0.5 } } } },
+      ],
+      checks: [
+        { label: 'Procesador, nivel alto', measure: { v: 'P1.o' }, stat: 'max', min: 1.6, max: 2 },
+        { label: 'Procesador, nivel bajo', measure: { v: 'P1.o' }, stat: 'min', max: 0.4 },
+        { label: 'Sensor, nivel alto', measure: { v: 'P2.o' }, stat: 'max', min: 3 },
+        { label: 'Sensor, nivel bajo', measure: { v: 'P2.o' }, stat: 'min', max: 0.4 },
+      ],
+      timing: { stop: 40e-6, steps: 4000, from: 20e-6, init: 'op' },
+    },
+    probe: 'P1.o',
+    idea: [
+      'Los dos chips solo saben tirar la línea a 0 o soltarla; las resistencias la suben. Basta con un interruptor que una los dos lados cuando alguien tira a 0 y los separe el resto del tiempo.',
+      'Lo hace un solo MOSFET con la puerta fija a 1,8 V. Si el procesador tira a 0, su surtidor baja, el MOSFET conduce y arrastra al otro lado. Si tira el sensor, el diodo interno empieza a bajar el surtidor y el MOSFET termina el trabajo. Si nadie tira, está cortado y cada lado sube a lo suyo.',
+    ],
+    formulas: [{ f: 'V_GS = 1,8 V − V_surtidor', d: 'Con la línea alta vale 0: cortado. Con la línea a 0 vale 1,8 V: conduce.' }, { f: 'V_GS > V_th', d: 'Hace falta un MOSFET que conduzca con 1,8 V.' }],
+    hints: ['Quita el cable que une los dos lados y pon el MOSFET en su lugar.', 'Surtidor al procesador, drenador al sensor y puerta fija a la alimentación de 1,8 V.', 'El 2N7002 no llega a conducir con 1,8 V. Usa el AO3400.'],
+    real: 'Los módulos «conversor de nivel I²C» de cuatro canales son esto, repetido cuatro veces. Sirve para buses de drenador abierto. Para señales rápidas, como una pantalla, hace falta un chip conversor.',
+    solution: {
+      cut: [['P1.o', 'P2.o']], add: [NMOS('Q1', 16, 13, { rot: 1, model: 'AO3400' })],
+      wires: [['Q1.g', 'V1.o'], ['Q1.s', 'P1.o'], ['Q1.d', 'P2.o']],
+    },
+    exam: (pick) => {
+      const v = pick([1.8, 3.3, 5])
+      const r = pick([2.2, 4.7, 10])
+      return { text: `Un chip tira a 0 una línea que sube a ${es(v)} V con ${es(r)} kΩ. ¿Qué corriente pasa por la resistencia?`, answer: v / (r * 1e3), unit: 'A', why: `${es(v)} V / ${es(r)} kΩ = ${fmt(v / (r * 1e3), 'A')}` }
     },
   },
 ]

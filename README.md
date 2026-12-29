@@ -8,7 +8,7 @@ De cada circuito sacas tres cosas:
 2. **Un cálculo sin simulador**, con números nuevos cada vez y repasos espaciados (1, 3, 7, 16, 35 y 90 días).
 3. **Una hoja de montaje** con tu propio diseño: lista de compra con bandas de color, conexiones, medidas que debe dar tu multímetro y archivo para LTspice o ngspice.
 
-Hay 32 prácticas en cinco aparatos: consola ESP32, tarjeta VGA, dron, gafas inteligentes y placa base.
+Hay 44 prácticas en seis aparatos: consola ESP32, tarjeta VGA, dron, gafas inteligentes, altavoz Bluetooth y placa base.
 
 ## Uso
 
@@ -37,7 +37,7 @@ No hay servidor, cuentas ni base de datos. El progreso se guarda en el navegador
 ## Añadir una práctica
 
 1. Añade un objeto al archivo de su aparato en `src/practices`. Lleva el circuito de partida, las piezas del cajón, los objetivos y una solución. No hace falta tocar la interfaz.
-2. En `render/<aparato>.py`, apunta su posición con `a['<id>'] = ...` y genera las fotos con `python build.py <aparato>`.
+2. En `render/<aparato>.py`, apunta su posición con `a['<id>'] = ...` y genera las fotos con `python build.py <aparato> --solo=<id>`.
 
 `npm test` comprueba solo que el punto de partida falla, que la solución cumple, que los cables existen y que el resultado coincide con ngspice.
 

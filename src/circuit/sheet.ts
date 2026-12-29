@@ -1,5 +1,5 @@
 /** Hoja de montaje: la lista de compra, las conexiones y las medidas que deben salir en la mesa. */
-import { CATALOG, isBox, LEDS, MOSFETS, PMOSFETS, SCHOTTKYS } from './catalog'
+import { CATALOG, isBox, LEDS, MOSFETS, PMOSFETS, SCHOTTKYS, ZENERS } from './catalog'
 import { capCode, colorBands, fmt } from './format'
 import { compile, unitOf, type Report } from './run'
 import type { Circuit, Part } from './types'
@@ -11,6 +11,9 @@ const PIN_NAMES: Partial<Record<Part['kind'], Record<string, string>>> = {
   NMOS: { g: 'puerta', d: 'drenador', s: 'surtidor' },
   PMOS: { g: 'puerta', d: 'drenador', s: 'surtidor' },
   NPN: { b: 'base', c: 'colector', e: 'emisor' },
+  PNP: { b: 'base', c: 'colector', e: 'emisor' },
+  POT: { a: 'extremo alto', w: 'cursor', b: 'extremo bajo' },
+  ZENER: { a: 'ánodo', k: 'cátodo (raya)' },
   OA: { p: 'entrada +', n: 'entrada −', o: 'salida' },
   LDO: { i: 'entrada', o: 'salida', g: 'masa' },
 }
@@ -55,7 +58,10 @@ function note(p: Part): string {
     case 'NMOS': return MOSFETS[p.model ?? 'AO3400'].note
     case 'PMOS': return PMOSFETS[p.model ?? 'AO3401'].note
     case 'NPN': return '40 V, 200 mA. Equivale al 2N3904'
-    case 'OA': return 'Rail a rail, alimentado a 3,3 V (por ejemplo MCP6002)'
+    case 'PNP': return '40 V, 200 mA. Equivale al 2N3906'
+    case 'ZENER': return ZENERS[p.model ?? '5V1'].note
+    case 'POT': return 'Logarítmico (letra A) si es para volumen'
+    case 'OA': return `Rail a rail, alimentado a ${fmt(p.p?.vdd ?? 3.3, 'V')} (por ejemplo MCP6002)`
     case 'LDO': return '3,3 V fijos, 500 mA, baja caída'
     default: return 'Ya está en el aparato'
   }

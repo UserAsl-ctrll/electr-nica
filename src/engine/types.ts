@@ -19,8 +19,8 @@ export type Device =
   | { k: 'D'; n: [number, number]; is: number; nf: number }
   /** MOSFET de ley cuadrática (SPICE nivel 1) con avalancha: [drenador, puerta, surtidor]. `p`: canal P. */
   | { k: 'M'; n: [number, number, number]; vth: number; kp: number; bv: number; p?: boolean }
-  /** Transistor NPN, Ebers-Moll: [colector, base, emisor]. */
-  | { k: 'Q'; n: [number, number, number]; is: number; bf: number; br: number }
+  /** Transistor bipolar, Ebers-Moll: [colector, base, emisor]. `p`: PNP. */
+  | { k: 'Q'; n: [number, number, number]; is: number; bf: number; br: number; p?: boolean }
   /** Operacional rail a rail alimentado entre masa y vdd: [+, -, salida]. */
   | { k: 'OA'; n: [number, number, number]; vdd: number; gain: number }
   /** Regulador lineal: [entrada, salida, masa]. */

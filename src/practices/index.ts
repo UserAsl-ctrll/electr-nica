@@ -1,5 +1,6 @@
 import { CATALOG } from '../circuit/catalog'
 import type { Circuit } from '../circuit/types'
+import { altavoz } from './altavoz'
 import { consola } from './consola'
 import { dron } from './dron'
 import { gafas } from './gafas'
@@ -21,6 +22,7 @@ const RAW: DeviceInfo[] = [
   { id: 'vga', name: 'Tarjeta gráfica VGA', about: 'Tiempos RC, señales rápidas y paso de digital a analógico.', practices: vga },
   { id: 'dron', name: 'Dron', about: 'Potencia: motores, transistores, filtros y convertidores.', practices: dron },
   { id: 'gafas', name: 'Gafas inteligentes', about: 'Sensores, bajo consumo y amplificación de señales pequeñas.', practices: gafas },
+  { id: 'altavoz', name: 'Altavoz Bluetooth', about: 'Audio: volumen, filtros, osciladores y amplificadores de potencia.', practices: altavoz },
   { id: 'placa', name: 'Placa base', about: 'Buses, pistas rápidas, mucha corriente y alimentación de respaldo.', practices: placa },
 ]
 

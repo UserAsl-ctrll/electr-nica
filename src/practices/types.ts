@@ -1,6 +1,6 @@
 import type { Bench, Circuit, Kind, Part, Pin, Wire } from '../circuit/types'
 
-export type DeviceId = 'consola' | 'dron' | 'vga' | 'gafas' | 'placa'
+export type DeviceId = 'consola' | 'dron' | 'vga' | 'gafas' | 'placa' | 'altavoz'
 
 export interface Question {
   text: string

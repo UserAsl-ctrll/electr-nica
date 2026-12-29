@@ -1,4 +1,4 @@
-import { fmt } from '../circuit/format'
+import { es, fmt } from '../circuit/format'
 import { C, D, DOWN, GND, L, NMOS, R, ground, input, led, load, motor, opamp, pin, rail, returnCurrent } from './kit'
 import type { Practice } from './types'
 
@@ -377,6 +377,52 @@ export const dron: Practice[] = [
         text: `Quieres avisar a ${v} V con una referencia de ${fmt(ref, 'V')} y 10 kΩ a masa. ¿Qué resistencia va hacia la batería?`,
         answer: r1 * 1000, unit: 'Ω', tol: 0.05, why: `10 kΩ · (${v} / ${String(ref).replace('.', ',')} − 1) = ${fmt(r1 * 1000, 'Ω')}`,
       }
+    },
+  },
+  {
+    id: 'chispazo',
+    title: 'Un chispazo al enchufar la batería',
+    piece: 'Conector de batería',
+    skill: 'Limitar la corriente de arranque',
+    brief:
+      'Al conectar la batería, los condensadores del dron están vacíos y piden más de 200 A de golpe. Salta una chispa que se come el conector. Este conector toca en dos tiempos: primero un contacto y, al empujar, el principal. Aprovéchalo.',
+    start: {
+      parts: [
+        rail('V1', 8, 7, { label: 'Batería', value: 16.8, p: { rout: 0.02, imax: 60 } }),
+        { id: 'S1', kind: 'SW', x: 15, y: 5, label: 'Primer contacto', on: true, fixed: true, sealed: true }, { id: 'S2', kind: 'SW', x: 15, y: 11, label: 'Principal', fixed: true, sealed: true },
+        { id: 'C1', kind: 'C', x: 24, y: 13, rot: 1, value: 470e-6, fixed: true, sealed: true }, ground('G1', 24, 17),
+        load('X1', 29, 13, { rot: 1, value: 100e3, label: 'Motores' }), ground('G2', 29, 17),
+      ],
+      wires: [['V1.o', 'S1.a'], ['V1.o', 'S2.a'], ['S1.b', 'C1.a'], ['S2.b', 'C1.a'], ['C1.b', 'G1.g'], ['C1.a', 'X1.a'], ['X1.b', 'G2.g']],
+    },
+    tray: ['R'],
+    stock: { R: { value: 1000, p: { pmax: 5 } } },
+    bench: {
+      scenarios: [{ name: 'Primer contacto' }, { name: 'En vuelo, 10 A', set: { S2: { on: true }, X1: { value: 1.68 } } }],
+      checks: [
+        { label: 'Pico de corriente', measure: { i: 'C1' }, stat: 'max', max: 5, in: ['Primer contacto'] },
+        { label: 'Tiempo hasta 15 V', measure: { v: 'C1.a' }, stat: 'cross', level: 15, max: 0.015, in: ['Primer contacto'] },
+        { label: 'Tensión en los motores', measure: { v: 'X1.a' }, min: 15.5, in: ['En vuelo, 10 A'] },
+      ],
+      timing: { stop: 0.03, steps: 6000, from: 0, init: 'zero' },
+    },
+    probe: 'C1.a',
+    idea: [
+      'Un condensador vacío se comporta como un cortocircuito durante un instante. Lo único que frena la corriente es la resistencia del camino, y aquí son unas centésimas de ohmio.',
+      'Una resistencia en serie la limita, pero en vuelo calentaría y quitaría tensión a los motores. Por eso solo se pone en el primer contacto: carga los condensadores con calma y, al empujar, el contacto principal la puentea.',
+    ],
+    formulas: [
+      { f: 'I_pico = V / R', d: 'En el primer instante.' },
+      { f: 't = R · C · ln(V / (V − V_final))', d: 'Hasta 15 V con 16,8 V: 2,2 · R · C.' },
+      { f: 'E = C · V² / 2', d: 'Energía que se queda en la resistencia: 66 mJ.' },
+    ],
+    hints: ['La resistencia va solo en el camino del primer contacto.', 'Quita el cable entre el primer contacto y los condensadores y pon ahí la resistencia.', 'Más de 3,4 Ω para no pasar de 5 A y menos de 14 Ω para cargar a tiempo. Prueba 5,6 Ω.'],
+    real: 'Es lo que lleva dentro el conector XT90-S, con 5,6 Ω. Si tu conector no es de este tipo, puedes tocar primero con un cable que lleve la resistencia. En fuentes de alimentación hace este papel un termistor.',
+    solution: { cut: [['S1.b', 'C1.a']], add: [R('R1', 20, 5, { value: 5.6, p: { pmax: 5 } })], wires: [['S1.b', 'R1.a'], ['R1.b', 'C1.a']] },
+    exam: (pick) => {
+      const v = pick([12.6, 16.8, 25.2])
+      const r = pick([4.7, 5.6, 10])
+      return { text: `Una batería de ${es(v)} V carga unos condensadores vacíos a través de ${es(r)} Ω. ¿Qué corriente pasa en el primer instante?`, answer: v / r, unit: 'A', why: `${es(v)} V / ${es(r)} Ω = ${fmt(v / r, 'A')}` }
     },
   },
 ]

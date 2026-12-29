@@ -1,7 +1,7 @@
 import type { Transient, Wave } from '../engine/types'
 
 export type Kind =
-  | 'R' | 'C' | 'L' | 'D' | 'LED' | 'PD' | 'NMOS' | 'PMOS' | 'NPN' | 'OA' | 'LDO' | 'SW' | 'MOTOR' | 'LOAD' | 'LINE'
+  | 'R' | 'C' | 'L' | 'D' | 'LED' | 'PD' | 'ZENER' | 'NMOS' | 'PMOS' | 'NPN' | 'PNP' | 'POT' | 'OA' | 'LDO' | 'SW' | 'MOTOR' | 'LOAD' | 'LINE'
   | 'GND' | 'RAIL' | 'PIN' | 'IN' | 'CHIP' | 'MIC' | 'ISRC'
 
 /** Una pieza sobre la placa. Solo datos: se guarda tal cual en el cuaderno. */

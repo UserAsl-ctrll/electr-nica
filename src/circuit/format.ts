@@ -65,3 +65,6 @@ export function capCode(farads: number): string | null {
   const e = Math.floor(Math.log10(pf) + 1e-9) - 1
   return `${Math.round(pf / 10 ** e)}${e}`
 }
+
+/** Número con coma decimal, para los textos. */
+export const es = (n: number) => String(n).replace('.', ',')

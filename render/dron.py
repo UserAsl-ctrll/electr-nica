@@ -181,6 +181,7 @@ def build():
         p = e.world(x, -19.4, 1)
         w.tube([tuple(p), (28 + k * 1, -44 - k * 5, z0 + 13), (46, -50 - k * 6, 14), (62 + k * 2, -26 - k * 8, 7), (78, -14 - k * 7.4, 5.4)], 1.75, RUBBER_WIRE(col))
     xt60(w.at(79, -17.6, 5, 90, (90, 0)).at(0, 0, 0, 0))
+    a['chispazo'] = w.world(80, -17.6, 6)
     # ---- Batería y alarma ----
     B = w.at(112, -62, 0, 78)
     wrap = mat('#1d2027', 0, 0.32, coat=0.3, grain=0.03, scale=0.4)
@@ -215,6 +216,7 @@ def build():
 
 CAMERA = dict(target=(24, -12, 6), dist=865, elev=56, azim=-10, lens=100)
 ZOOM = {
+    'chispazo': {'dist': 130, 'elev': 46, 'azim': -62},
     'motor-mosfet': {'dist': 150, 'elev': 24, 'azim': -30, 'fstop': 16}, 'diodo-volante': {'dist': 80, 'elev': 52}, 'filtro-camara': {'dist': 150, 'elev': 34, 'azim': 150, 'fstop': 16},
     'corriente': {'dist': 72, 'elev': 66, 'azim': 14}, 'buck': {'dist': 70}, 'interruptor-alto': {'dist': 70}, 'alarma-bateria': {'dist': 100},
 }

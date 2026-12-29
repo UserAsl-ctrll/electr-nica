@@ -1,8 +1,6 @@
-import { fmt } from '../circuit/format'
-import { C, D, DOWN, L, R, chip, ground, input, load, opamp, pin, rail, trace } from './kit'
+import { es, fmt } from '../circuit/format'
+import { C, D, DOWN, L, R, ZENER, chip, ground, input, load, opamp, pin, rail, trace } from './kit'
 import type { Practice } from './types'
-
-const es = (n: number) => String(n).replace('.', ',')
 
 export const placa: Practice[] = [
   {
@@ -269,6 +267,52 @@ export const placa: Practice[] = [
       const zl = pick([150, 300, 25])
       const g = Math.abs((zl - z) / (zl + z)) * 100
       return { text: `Una pista de ${z} Ω termina en una carga de ${zl} Ω. ¿Qué porcentaje de la señal rebota, sin signo?`, answer: g, unit: '%', why: `|${zl} − ${z}| / (${zl} + ${z}) = ${es(Math.round(g * 10) / 10)} %` }
+    },
+  },
+  {
+    id: 'chispa-usb',
+    title: 'Una chispa de tu dedo mata el USB',
+    piece: 'Puertos USB',
+    skill: 'Proteger un puerto contra descargas',
+    brief:
+      'Al tocar el conector después de andar por una alfombra, salta una descarga de 4000 V que dura 60 ns. El chip del USB aguanta 15 V durante un instante. Desvía la descarga sin estropear los datos.',
+    start: {
+      parts: [
+        pin('P1', 9, 8, { label: 'Conector USB', wave: { type: 'pulse', lo: 0, hi: 3.3, freq: 12e6, duty: 0.5 }, p: { rout: 45, imax: 2 } }),
+        input('P2', 25, 8, { label: 'Chip USB', p: { vmax: 15 } }), ground('G1', 16, 15),
+      ],
+      wires: [['P1.o', 'P2.o']],
+    },
+    tray: ['ZENER', 'R', 'C'],
+    bench: {
+      scenarios: [
+        { name: 'Datos a 12 MHz' },
+        { name: 'Descarga de 4 kV', set: { P1: { wave: { type: 'pulse', lo: 0, hi: 4000, freq: 1e6, duty: 0.06, phase: 0.9, edge: 1e-9 }, p: { rout: 330 } } } },
+      ],
+      checks: [
+        { label: 'Nivel alto de los datos', measure: { v: 'P2.o' }, stat: 'max', min: 3, in: ['Datos a 12 MHz'] },
+        { label: 'Nivel bajo de los datos', measure: { v: 'P2.o' }, stat: 'min', max: 0.3, in: ['Datos a 12 MHz'] },
+        { label: 'Pico que llega al chip', measure: { v: 'P2.o' }, stat: 'max', max: 15, in: ['Descarga de 4 kV'] },
+      ],
+      timing: { stop: 1e-6, steps: 8000, from: 0, init: 'op' },
+    },
+    probe: 'P2.o',
+    idea: [
+      'Tu cuerpo es un condensador pequeño cargado a miles de voltios. La energía es poca, pero llega en nanosegundos y con más de 10 A de pico: suficiente para perforar un chip.',
+      'La defensa es un Zener hecho para esto, un supresor o TVS. Con los datos no se nota que está. Cuando llega la descarga la lleva a masa, y lo importante es que tenga muy poca resistencia: a 12 A, cada ohmio añade 12 V.',
+    ],
+    formulas: [
+      { f: 'I = V_descarga / 330 Ω', d: 'Modelo normalizado de una persona con algo metálico en la mano.' },
+      { f: 'V_chip = V_ruptura + I · r_d', d: 'r_d es la resistencia del protector ya conduciendo.' },
+    ],
+    hints: ['Un diodo Zener entre la línea y masa, con el cátodo hacia la línea.', 'Prueba el de 5,1 V: sus 7 Ω, por 12 A, dejan pasar más de 80 V.', 'Elige el modelo TVS5, que tiene 0,4 Ω.'],
+    real: 'Colócalo pegado al conector y con el camino a masa muy corto: 1 cm de pista añade decenas de voltios. En USB 3 su capacidad debe ser menor de 0,5 pF para no estropear los datos.',
+    solution: { add: [ZENER('D1', 16, 11, { rot: 3, model: 'TVS5' })], wires: [['D1.k', 'P2.o'], ['D1.a', 'G1.g']] },
+    exam: (pick) => {
+      const kv = pick([2, 4, 8])
+      const r = pick([0.4, 1, 2])
+      const v = 6 + (kv * 1000 * r) / 330
+      return { text: `Un protector sujeta a 6 V y tiene ${es(r)} Ω. ¿Qué tensión llega al chip con una descarga de ${kv} kV a través de 330 Ω?`, answer: v, unit: 'V', tol: 0.05, why: `${kv} kV / 330 Ω = ${fmt((kv * 1000) / 330, 'A')}; 6 V + ${fmt((kv * 1000) / 330, 'A')} · ${es(r)} Ω = ${fmt(v, 'V')}` }
     },
   },
 ]

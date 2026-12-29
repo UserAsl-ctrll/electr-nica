@@ -1,6 +1,6 @@
 /** Ficha de la pieza elegida: valor, modelo, aspecto real y, con corriente, lo que está pasando en ella. */
 import { useEffect, useState } from 'react'
-import { CATALOG, isBox, MOSFETS, PMOSFETS, SCHOTTKYS } from '../circuit/catalog'
+import { CATALOG, isBox, MOSFETS, PMOSFETS, SCHOTTKYS, ZENERS } from '../circuit/catalog'
 import { capCode, colorBands, fmt, nearest, parseValue } from '../circuit/format'
 import type { Run } from '../circuit/run'
 import { partTitle } from '../circuit/sheet'
@@ -33,6 +33,7 @@ function lookOf(part: Part): string | null {
       return code ? `En la tuya leerás «${code}».` : 'Electrolítico: la franja marca el negativo.'
     }
     case 'D': return SCHOTTKYS[part.model ?? 'SS34'].note
+    case 'ZENER': return ZENERS[part.model ?? '5V1'].note
     case 'NMOS': return MOSFETS[part.model!].note
     case 'PMOS': return PMOSFETS[part.model!].note
     default: return null

@@ -56,11 +56,20 @@ export const PMOSFETS: typeof MOSFETS = {
   AO3401: { vth: 1, kp: 2.2, bv: 30, pmax: 1.4, note: 'Canal P. Conduce cuando la puerta baja 2,5 V o más respecto al surtidor. 30 V, 4 A.' },
 }
 
+/** El 3904 y el 3906 son pareja: mismos datos, polaridad contraria. */
 export const NPN = { is: 6.7e-15, br: 4, icMax: 0.2, pmax: 0.35 }
 export const SCHOTTKYS: Record<string, { is: number; rs: number; iMax: number; vr: number; note: string }> = {
   SS34: { is: 1e-6, rs: 0.04, iMax: 3, vr: 40, note: 'Potencia. 40 V y 3 A' },
   BAT54: { is: 1e-7, rs: 1.5, iMax: 0.2, vr: 30, note: 'Pequeña señal, poca fuga. 30 V y 200 mA' },
 }
+/** `rd`: lo que se resiste a partir de su tensión. `pmax`: potencia que aguanta (en el supresor, durante un pulso). */
+export const ZENERS: Record<string, { vz: number; rd: number; pmax: number; note: string }> = {
+  '3V3': { vz: 3.3, rd: 10, pmax: 0.5, note: 'Zener de 3,3 V y 500 mW (BZX55C3V3)' },
+  '5V1': { vz: 5.1, rd: 7, pmax: 0.5, note: 'Zener de 5,1 V y 500 mW (BZX55C5V1)' },
+  '12V': { vz: 12, rd: 10, pmax: 0.5, note: 'Zener de 12 V y 500 mW (BZX55C12)' },
+  TVS5: { vz: 6, rd: 0.4, pmax: 50, note: 'Supresor de descargas para líneas de 5 V (tipo ESD9B5)' },
+}
+const zener = (p: Part) => ZENERS[p.model ?? '5V1']
 const schottky = (p: Part) => SCHOTTKYS[p.model ?? 'SS34']
 
 const twoPins = { a: [-2, 0], b: [2, 0] } satisfies Spec['pins']
@@ -108,6 +117,10 @@ const source: Spec['build'] = (part, net, emit, inner) => {
 const overcurrent = (max: number) => (u: Usage) =>
   u.iAvg > max ? `Da como mucho ${fmt(max, 'A')} y le piden ${fmt(u.iAvg, 'A')}.` : null
 
+const bjtLimit = (u: Usage) =>
+  u.iAvg > NPN.icMax ? `Aguanta ${fmt(NPN.icMax, 'A')} de colector y pasan ${fmt(u.iAvg, 'A')}.`
+  : u.p > NPN.pmax ? `Disipa ${fmt(u.p, 'W')} y aguanta ${fmt(NPN.pmax, 'W')}.` : null
+
 export const CATALOG: Record<Kind, Spec> = {
   R: {
     name: 'Resistencia', ref: 'R', pins: twoPins, body: slab, across: ['a', 'b'],
@@ -150,6 +163,22 @@ export const CATALOG: Record<Kind, Spec> = {
       return u.iAvg > m.iMax ? `Aguanta ${fmt(m.iMax, 'A')} y pasan ${fmt(u.iAvg, 'A')}. Se funde.`
         : u.vMin < -m.vr ? `Soporta ${m.vr} V en inversa y ve ${fmt(-u.vMin, 'V')}.` : null
     },
+  },
+  ZENER: {
+    name: 'Diodo Zener', ref: 'D', pins: diodePins, body: slab, across: ['a', 'k'],
+    models: Object.keys(ZENERS),
+    build: (p, n, emit, inner) => {
+      // En directa es un diodo normal; en inversa, otro diodo que espera a la tensión Zener.
+      const m = inner()
+      const w = inner()
+      const x = inner()
+      emit({ k: 'D', n: [m, n('k')], is: 1e-14, nf: 1 })
+      emit({ k: 'D', n: [n('k'), w], is: 1e-14, nf: 1 })
+      emit({ k: 'V', n: [w, x], wave: { type: 'dc', v: zener(p).vz - 0.7 } })
+      emit({ k: 'R', n: [x, m], r: zener(p).rd })
+      return emit({ k: 'R', n: [n('a'), m], r: 0.05 })
+    },
+    limit: (u, p) => (u.p > zener(p).pmax ? `Disipa ${fmt(u.p, 'W')} y aguanta ${fmt(zener(p).pmax, 'W')}. Se quema.` : null),
   },
   LED: {
     name: 'LED', ref: 'LED', pins: diodePins, body: slab, across: ['a', 'k'],
@@ -201,9 +230,23 @@ export const CATALOG: Record<Kind, Spec> = {
     name: 'Transistor NPN', ref: 'Q', pins: { b: [-2, 0], c: [1, -2], e: [1, 2] }, body: [-1, -1, 2, 1], across: ['c', 'e'],
     models: ['MMBT3904'],
     build: (p, n, emit) => emit({ k: 'Q', n: [n('c'), n('b'), n('e')], is: NPN.is, bf: p.p?.bf ?? 100, br: NPN.br }),
-    limit: (u) =>
-      u.iAvg > NPN.icMax ? `Aguanta ${fmt(NPN.icMax, 'A')} de colector y pasan ${fmt(u.iAvg, 'A')}.`
-      : u.p > NPN.pmax ? `Disipa ${fmt(u.p, 'W')} y aguanta ${fmt(NPN.pmax, 'W')}.` : null,
+    limit: bjtLimit,
+  },
+  PNP: {
+    name: 'Transistor PNP', ref: 'Q', pins: { b: [-2, 0], e: [1, -2], c: [1, 2] }, body: [-1, -1, 2, 1], across: ['c', 'e'],
+    models: ['MMBT3906'],
+    build: (p, n, emit) => emit({ k: 'Q', n: [n('c'), n('b'), n('e')], is: NPN.is, bf: p.p?.bf ?? 100, br: NPN.br, p: true }),
+    limit: bjtLimit,
+  },
+  POT: {
+    name: 'Potenciómetro', ref: 'RV', pins: { a: [0, -2], w: [2, 0], b: [0, 2] }, body: [-1, -1, 1, 1], across: ['a', 'b'],
+    unit: 'Ω',
+    // `p.pos`: giro del mando, de 0 (abajo) a 1 (arriba). El cursor nunca llega del todo a los extremos.
+    build: (p, n, emit) => {
+      const pos = p.p?.pos ?? 0.5
+      emit({ k: 'R', n: [n('w'), n('b')], r: Math.max(2, p.value! * pos) })
+      return emit({ k: 'R', n: [n('a'), n('w')], r: Math.max(2, p.value! * (1 - pos)) })
+    },
   },
   OA: {
     name: 'Operacional', ref: 'U', pins: { n: [-3, -1], p: [-3, 1], o: [3, 0] }, body: [-2, -2, 2, 2], across: ['o', null],
