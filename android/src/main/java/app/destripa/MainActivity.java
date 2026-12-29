@@ -1,6 +1,7 @@
 package app.destripa;
 
 import android.app.Activity;
+import android.content.ActivityNotFoundException;
 import android.content.ClipData;
 import android.content.ClipboardManager;
 import android.content.Intent;
@@ -85,9 +86,13 @@ public class MainActivity extends Activity {
         try (OutputStream out = getContentResolver().openOutputStream(data.getData())) {
             out.write(pending.getBytes(StandardCharsets.UTF_8));
         } catch (IOException e) {
-            Toast.makeText(this, "No se ha podido guardar el archivo.", Toast.LENGTH_LONG).show();
+            say("No se ha podido guardar el archivo.");
         }
         pending = null;
+    }
+
+    private void say(String text) {
+        Toast.makeText(this, text, Toast.LENGTH_LONG).show();
     }
 
     /** Sirve los archivos de la app. Cualquier otra dirección queda fuera. */
@@ -137,10 +142,15 @@ public class MainActivity extends Activity {
         public void save(String name, String text) {
             runOnUiThread(() -> {
                 pending = text;
-                startActivityForResult(new Intent(Intent.ACTION_CREATE_DOCUMENT)
+                Intent pick = new Intent(Intent.ACTION_CREATE_DOCUMENT)
                     .addCategory(Intent.CATEGORY_OPENABLE)
                     .setType("application/octet-stream")
-                    .putExtra(Intent.EXTRA_TITLE, name), SAVE);
+                    .putExtra(Intent.EXTRA_TITLE, name);
+                try {
+                    startActivityForResult(pick, SAVE);
+                } catch (ActivityNotFoundException e) {
+                    say("Este dispositivo no tiene selector de archivos. Usa «Copiar».");
+                }
             });
         }
     }
