@@ -1,0 +1,62 @@
+/** Exporta la placa como lista de conexiones SPICE, lista para abrir en LTspice o ngspice. */
+import { OA_ROUT } from '../engine/solve'
+import type { Device, Wave } from '../engine/types'
+import { applyScenario, compile } from './run'
+import type { Circuit, Scenario, Timing } from './types'
+
+function wave(w: Wave, timing?: Timing): string {
+  if (w.type === 'dc') return `DC ${w.v}`
+  if (w.type === 'sine') return `SIN(${w.dc} ${w.amp} ${w.freq})`
+  const T = 1 / w.freq
+  const edge = w.edge ?? Math.min(T / 500, timing ? timing.stop / timing.steps : T / 500)
+  // Empieza en alto en t = 0, igual que en la aplicación.
+  return `PULSE(${w.hi} ${w.lo} ${w.duty * T - edge} ${edge} ${edge} ${(1 - w.duty) * T - edge} ${T})`
+}
+
+function line(d: Device, j: number, timing?: Timing): string[] {
+  const n = d.n.join(' ')
+  switch (d.k) {
+    case 'R': return [`R${j} ${n} ${d.r}`]
+    case 'C': return [`C${j} ${n} ${d.c}`]
+    case 'L': return [`L${j} ${n} ${d.l}`]
+    case 'V': return [`V${j} ${n} ${wave(d.wave, timing)}`]
+    case 'I': return [`I${j} ${n} ${wave(d.wave, timing)}`]
+    case 'SINK': return [
+      `VS${j} s${j} 0 ${wave(d.wave, timing)}`,
+      `B${j} ${n} I=V(s${j})*min(1,max(0,V(${d.n[0]},${d.n[1]})/0.5))`,
+    ]
+    case 'D': return [`D${j} ${n} DM${j}`, `.model DM${j} D(IS=${d.is} N=${d.nf})`]
+    case 'M': return [
+      `M${j} ${n} ${d.n[2]} MM${j} W=1 L=1`,
+      `.model MM${j} NMOS(LEVEL=1 VTO=${d.vth} KP=${d.kp} IS=1e-30)`,
+      `DA${j} ${d.n[0]} a${j} DAV`, `VA${j} a${j} b${j} ${d.bv - 0.05}`, `RA${j} b${j} ${d.n[2]} 0.1`,
+      `.model DAV D(IS=1e-12 N=0.1)`,
+    ]
+    case 'Q': return [`Q${j} ${n} QM${j}`, `.model QM${j} NPN(IS=${d.is} BF=${d.bf} BR=${d.br})`]
+    case 'OA': {
+      const h = d.vdd / 2
+      return [`BO${j} oi${j} 0 V=${h}+${h}*tanh(${d.gain}*V(${d.n[0]},${d.n[1]})/${h})`, `RO${j} oi${j} ${d.n[2]} ${OA_ROUT}`]
+    }
+    case 'LDO': {
+      const [i, o, g] = d.n
+      return [`B${j} ${i} ${o} I=max(0,min((${d.vref}-V(${o},${g}))/${d.rout},V(${i},${o})/${d.rdrop}))`]
+    }
+  }
+}
+
+export function toSpice(circuit: Circuit, scenario: Scenario, timing?: Timing, title = 'Circuito'): string {
+  const net = compile(applyScenario(circuit, scenario))
+  const out = [`* ${title} (${scenario.name})`]
+  let owner = ''
+  net.devices.forEach((d, j) => {
+    if (net.owners[j] !== owner) {
+      owner = net.owners[j]
+      const part = circuit.parts.find((p) => p.id === owner)
+      out.push(`* ${owner}${part?.label ? `: ${part.label}` : ''}`)
+    }
+    out.push(...line(d, j, timing))
+  })
+  if (timing) out.push(`.tran ${timing.stop / timing.steps} ${timing.stop} 0 ${timing.stop / timing.steps}${timing.init === 'zero' ? ' UIC' : ''}`)
+  else out.push('.op')
+  return [...new Set(out)].join('\n') + '\n.end\n'
+}

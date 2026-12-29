@@ -1,0 +1,43 @@
+import type { Bench, Circuit, Kind, Part, Pin, Wire } from '../circuit/types'
+
+export type DeviceId = 'consola' | 'dron' | 'vga' | 'gafas'
+
+export interface Question {
+  text: string
+  answer: number
+  unit: string
+  /** Error relativo admitido. */
+  tol?: number
+  /** Cuenta resuelta, para enseñarla al corregir. */
+  why: string
+}
+
+/** Sorteo de datos para que cada examen salga con números distintos. */
+export type Pick = <T>(options: T[]) => T
+
+export interface Practice {
+  /** No cambiar nunca: es la clave del progreso guardado. */
+  id: string
+  title: string
+  /** Pieza del aparato que se toca para entrar. */
+  piece: string
+  /** Lo que sabrás hacer al terminar. */
+  skill: string
+  /** Posición de la pieza en el dibujo del aparato (0-800, 0-600). */
+  spot: [number, number]
+  brief: string
+  start: Circuit
+  /** Piezas que se pueden sacar del cajón. */
+  tray: Kind[]
+  bench: Bench
+  /** Dónde empieza la punta roja. */
+  probe: Pin
+  idea: string[]
+  formulas: { f: string; d: string }[]
+  hints: string[]
+  /** Qué cambia al montarlo con piezas reales. */
+  real: string
+  /** Una solución válida. Los tests exigen que funcione y que el punto de partida no. */
+  solution: { add?: Part[]; set?: Record<string, Partial<Part>>; wires?: Wire[]; cut?: Wire[] }
+  exam: (pick: Pick) => Question
+}

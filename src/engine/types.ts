@@ -1,0 +1,45 @@
+/** Primitivas eléctricas que entiende el motor. No sabe nada de la interfaz ni de las prácticas. */
+
+export type Wave =
+  | { type: 'dc'; v: number }
+  /** Empieza en `hi`. `edge` es lo que tardan los flancos, en segundos. */
+  | { type: 'pulse'; lo: number; hi: number; freq: number; duty: number; edge?: number }
+  | { type: 'sine'; dc: number; amp: number; freq: number }
+
+/** Los nodos son enteros; el nodo 0 es masa. */
+export type Device =
+  | { k: 'R'; n: [number, number]; r: number }
+  | { k: 'C'; n: [number, number]; c: number }
+  | { k: 'L'; n: [number, number]; l: number }
+  | { k: 'V'; n: [number, number]; wave: Wave }
+  /** Carga que consume corriente de n[0] a n[1]; se apaga sola si no tiene tensión. */
+  | { k: 'SINK'; n: [number, number]; wave: Wave }
+  /** Fuente de corriente ideal de n[0] a n[1]. */
+  | { k: 'I'; n: [number, number]; wave: Wave }
+  | { k: 'D'; n: [number, number]; is: number; nf: number }
+  /** MOSFET canal N, ley cuadrática (SPICE nivel 1) con avalancha: [drenador, puerta, surtidor]. */
+  | { k: 'M'; n: [number, number, number]; vth: number; kp: number; bv: number }
+  /** Transistor NPN, Ebers-Moll: [colector, base, emisor]. */
+  | { k: 'Q'; n: [number, number, number]; is: number; bf: number; br: number }
+  /** Operacional rail a rail alimentado entre masa y vdd: [+, -, salida]. */
+  | { k: 'OA'; n: [number, number, number]; vdd: number; gain: number }
+  /** Regulador lineal: [entrada, salida, masa]. */
+  | { k: 'LDO'; n: [number, number, number]; vref: number; rout: number; rdrop: number }
+
+export interface Transient {
+  stop: number
+  steps: number
+  /** Desde dónde arranca: todo descargado, en reposo, o en el valor medio de las señales. */
+  init: 'zero' | 'op' | 'avg'
+}
+
+export interface Solution {
+  /** Instantes calculados. En continua hay uno solo. */
+  t: Float64Array
+  /** Tensión del nodo n en la muestra k. */
+  v: (n: number, k: number) => number
+  /** Corriente que entra por el primer terminal del dispositivo d en la muestra k. */
+  i: (d: number, k: number) => number
+  /** Falso si el circuito no tiene solución estable. */
+  ok: boolean
+}
