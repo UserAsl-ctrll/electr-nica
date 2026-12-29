@@ -538,14 +538,16 @@ def project(p):
 
 
 def export(png, webp, quality, fade=0.0):
-    """Guarda en WebP. `fade` disuelve los bordes para que la sombra no acabe en un corte recto."""
+    """Guarda en WebP. `fade` disuelve la sombra hacia los bordes para que no acabe en un corte recto."""
     im = Image.open(png).convert('RGBA')
     if fade:
         a = np.asarray(im).astype(np.float32).copy()
         h, w = a.shape[:2]
-        ramp = lambda n: np.clip(np.minimum(np.arange(n), np.arange(n)[::-1]) / (n * fade), 0, 1)
-        k = np.minimum(ramp(h)[:, None], ramp(w)[None, :])
-        a[..., 3] *= k * k * (3 - 2 * k)
+        smooth = lambda t: np.clip(t, 0, 1) ** 2 * (3 - 2 * np.clip(t, 0, 1))
+        ramp = lambda n: np.minimum(np.arange(n), np.arange(n)[::-1]) / (n * fade)
+        edge = smooth(np.minimum(ramp(h)[:, None], ramp(w)[None, :]))
+        solid = smooth((a[..., 3] - 170) / 70)  # el aparato se queda entero; solo se funde la sombra
+        a[..., 3] = np.clip(a[..., 3] - 4, 0, None) * 255 / 251 * (solid + (1 - solid) * edge)
         im = Image.fromarray(a.astype(np.uint8), 'RGBA')
     os.makedirs(os.path.dirname(webp), exist_ok=True)
     im.save(webp, quality=quality, method=6, alpha_quality=90)

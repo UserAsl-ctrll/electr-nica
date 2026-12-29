@@ -34,7 +34,7 @@ def device(name, draft, macros, only=None):
         kit.shoot(png, int(SIZE[0] * k), int(SIZE[1] * k), 24 if draft else 96)
         print(name, 'aparato', round(time.time() - t), 's', flush=True)
     if not draft and not only:
-        kit.export(png, f'{OUT}/aparatos/{name}.webp', 86, fade=0.05)
+        kit.export(png, f'{OUT}/aparatos/{name}.webp', 86, fade=0.18)
         path = f'{OUT}/puntos.json'
         data = json.load(open(path)) if os.path.exists(path) else {}
         data[name] = {k: kit.project(p[0]) for k, p in spots.items()}
