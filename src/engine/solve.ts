@@ -1,6 +1,7 @@
 /**
  * Simulador de circuitos: análisis nodal modificado con Newton-Raphson.
- * Continua y transitorio (Euler implícito, que no inventa oscilaciones al conmutar).
+ * Continua y transitorio (Gear de orden 2: no inventa oscilaciones al
+ * conmutar y apenas amortigua las reales; el primer paso y los pasos partidos usan Euler implícito).
  */
 import type { Device, Solution, Transient, Wave } from './types'
 
@@ -159,12 +160,16 @@ export function solve(devices: Device[], nodes: number, tran?: Transient): Solut
     }
   }
 
-  type Mode = { t: number; dt: number; prev: Float64Array | null; init?: Transient['init']; gain: number }
+  /** `prev` y `prev2` son las dos muestras anteriores; sin `prev` se busca el reposo. */
+  type Mode = { t: number; dt: number; prev: Float64Array | null; prev2?: Float64Array; init?: Transient['init']; gain: number }
 
   function stamp(x: Float64Array, m: Mode) {
     A.fill(0)
     b.fill(0)
     for (let n = 0; n < nv; n++) A[n * size + n] += GMIN
+    // Derivada: dy/dt = (k0·y − historia(y)) / dt
+    const k0 = m.prev2 ? 1.5 : 1
+    const past = (read: (f: Float64Array) => number) => (m.prev2 ? 2 * read(m.prev!) - 0.5 * read(m.prev2) : read(m.prev!))
     const value = (w: Wave) => (m.prev === null && m.init === 'avg' ? waveAvg(w) : waveAt(w, m.t))
 
     devices.forEach((d, j) => {
@@ -176,15 +181,15 @@ export function solve(devices: Device[], nodes: number, tran?: Transient): Solut
         case 'C': {
           if (!m.prev) break // en reposo, un condensador es un circuito abierto
           const g = d.c / m.dt
-          conductance(d.n[0], d.n[1], g)
-          current(d.n[0], d.n[1], -g * (at(m.prev, d.n[0]) - at(m.prev, d.n[1])))
+          conductance(d.n[0], d.n[1], k0 * g)
+          current(d.n[0], d.n[1], -g * past((f) => at(f, d.n[0]) - at(f, d.n[1])))
           break
         }
         case 'L': {
           branchRow(br, d.n[0], d.n[1])
           const r = m.prev ? d.l / m.dt : 1e-6 // en reposo, una bobina es un cable
-          A[br * size + br] -= r
-          if (m.prev) b[br] -= r * m.prev[br]
+          A[br * size + br] -= m.prev ? k0 * r : r
+          if (m.prev) b[br] -= r * past((f) => f[br])
           break
         }
         case 'V':
@@ -336,15 +341,15 @@ export function solve(devices: Device[], nodes: number, tran?: Transient): Solut
     frames.push(x)
 
     /** Avanza un paso; si no converge lo parte por la mitad. */
-    const advance = (from: Float64Array, t0: number, h: number, depth: number): Float64Array | null => {
+    const advance = (from: Float64Array, t0: number, h: number, depth: number, prev2?: Float64Array): Float64Array | null => {
       const next = from.slice()
-      if (newton(next, { t: t0 + h, dt: h, prev: from, gain: 1 })) return next
+      if (newton(next, { t: t0 + h, dt: h, prev: from, prev2, gain: 1 })) return next
       if (depth === 0) return null
       const mid = advance(from, t0, h / 2, depth - 1)
       return mid && advance(mid, t0 + h / 2, h / 2, depth - 1)
     }
     for (let k = 1; k <= tran.steps; k++) {
-      const next = advance(x, (k - 1) * dt, dt, 8)
+      const next = advance(x, (k - 1) * dt, dt, 8, k > 1 ? frames[k - 2] : undefined)
       if (!next) {
         ok = false
         frames.push(x)
@@ -367,8 +372,9 @@ export function solve(devices: Device[], nodes: number, tran?: Transient): Solut
         return vd / d.r
       case 'C': {
         if (k === 0) return 0
-        const p = frames[k - 1]
-        return (d.c * (vd - (at(p, d.n[0]) - at(p, d.n[1])))) / (t[k] - t[k - 1])
+        const past = (j: number) => at(frames[j], d.n[0]) - at(frames[j], d.n[1])
+        const dv = k > 1 ? 1.5 * vd - 2 * past(k - 1) + 0.5 * past(k - 2) : vd - past(k - 1)
+        return (d.c * dv) / (t[k] - t[k - 1])
       }
       case 'V':
       case 'L':
