@@ -32,7 +32,7 @@ def build():
     # Adaptador de niveles junto al bus
     for i, t in enumerate(('74LS245', '74LS245', '74HCT125')):
         soic(b.at(14 + i * 21, -33), 20 if i < 2 else 14, [t, '9308'], size=1.3, bw=7.2 if i < 2 else 3.9, h=2.3 if i < 2 else 1.6)
-    a['niveles'] = (b.world(39, y0 + 5, 0), b.world(30, -36, 1))
+    a['niveles'] = b.world(30, -36, 1)
     # Puerta NAND
     dip(b.at(41, -20), 14, ['SN74HC00N', '9310 A'])
     b.ref('U7', 41, -13.6, 1.6)

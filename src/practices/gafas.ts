@@ -52,7 +52,7 @@ export const gafas: Practice[] = [
   {
     id: 'haptico',
     title: 'Una vibración desde 1,8 V',
-    piece: 'Motor de vibración',
+    piece: 'Transistor del vibrador',
     skill: 'Saturar un transistor bipolar',
     brief:
       'El chip de las gafas trabaja a 1,8 V y sus pines dan 4 mA como mucho. El vibrador pide 80 mA. El transistor ya está en la placa: conéctalo y calcula su base para que conduzca del todo incluso con un transistor malo del lote.',
@@ -105,7 +105,7 @@ export const gafas: Practice[] = [
   {
     id: 'consumo',
     title: 'La batería se vacía guardada en el cajón',
-    piece: 'Batería de la patilla',
+    piece: 'Gestor de batería',
     skill: 'Encontrar un consumo en reposo midiendo',
     brief:
       'Plegadas y dormidas, las gafas deberían durar más de dos meses. Duran un día. Todo funciona, así que no hay ninguna pieza rota: enciende, mide la corriente de cada rama y corrige las que sobran.',
@@ -270,7 +270,7 @@ export const gafas: Practice[] = [
   {
     id: 'elevador',
     title: 'Sacar 9 V de una pila de 3,7',
-    piece: 'Pantalla microLED',
+    piece: 'Bobina de la pantalla',
     skill: 'Diseñar un convertidor elevador',
     brief:
       'La pantalla necesita 9 V y 100 mA, y la batería da 3,7 V. Ninguna resistencia ni regulador lineal puede subir la tensión, pero una bobina sí. El transistor ya está conmutando: coloca las piezas y ajusta su ciclo.',

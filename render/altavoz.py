@@ -100,7 +100,7 @@ def build():
     x.ref('AGUDOS', 9.6, -0.8, 1.5)
     for i in range(4):
         x.at(15.4, 8 - i * 5).pad(0, 0, 2.6, 2.6, hole=1.1, shape='round')
-    a['separador'] = (t.world(0, 0, 9), x.world(-4, 1, 5))
+    a['separador'] = x.world(-4, 1, 5)
     for i, c in enumerate(('#c81e1a', '#141418')):
         w.tube([tuple(x.world(-15.6, 1 - i * 4, 0.4)), tuple(x.world(-20, 1 - i * 4, 4)), tuple(t.world(17, 4 - i * 4, 4)), tuple(t.world(11, 3 - i * 4, 5))], 0.6, RUBBER_WIRE(c))
         x.at(-15.6, 1 - i * 4).pad(0, 0, 2.2, 2.2, hole=1, shape='round')

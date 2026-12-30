@@ -60,7 +60,7 @@ export const dron: Practice[] = [
   {
     id: 'diodo-volante',
     title: 'El MOSFET muere al apagar el motor',
-    piece: 'Variador (ESC)',
+    piece: 'Transistores del variador',
     skill: 'Proteger un transistor de una carga inductiva',
     brief:
       'El motor ya gira y regulas su velocidad encendiendo y apagando el MOSFET 20 000 veces por segundo. En cada apagado aparece un pico que destruye el transistor, aunque la batería solo tenga 4,2 V. Míralo en el osciloscopio y elimínalo.',
@@ -167,7 +167,7 @@ export const dron: Practice[] = [
   {
     id: 'corriente',
     title: 'Medir 20 A con una entrada de 3,3 V',
-    piece: 'Placa de potencia',
+    piece: 'Medidor de corriente',
     skill: 'Amplificar una señal pequeña con un operacional',
     brief:
       'Toda la corriente de los motores vuelve por una resistencia de 5 mΩ. A 20 A deja solo 100 mV, muy poco para medir bien. Amplifícala para aprovechar el rango del conversor.',
@@ -281,7 +281,7 @@ export const dron: Practice[] = [
   {
     id: 'interruptor-alto',
     title: 'Apagar el vídeo desde el mando',
-    piece: 'Transmisor de vídeo',
+    piece: 'Interruptor del vídeo',
     skill: 'Cortar el positivo con un MOSFET de canal P',
     brief:
       'Quieres encender y apagar el vídeo con una señal de 3,3 V, y lo que hay que cortar es el cable positivo de 12 V: el equipo comparte masa con todo lo demás. Un transistor solo no basta.',

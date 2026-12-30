@@ -88,7 +88,7 @@ export const consola: Practice[] = [
   {
     id: 'divisor-bateria',
     title: 'Medir la batería sin gastarla',
-    piece: 'Batería',
+    piece: 'Medidor de batería',
     skill: 'Diseñar un divisor de tensión',
     brief:
       'La consola debe mostrar cuánta batería queda. La batería llega a 4,2 V y el conversor del ESP32 solo mide hasta 3,1 V. Además, este circuito está siempre conectado, así que no puede gastar casi nada.',
@@ -186,7 +186,7 @@ export const consola: Practice[] = [
   {
     id: 'desacoplo',
     title: 'Se reinicia al encender el WiFi',
-    piece: 'Módulo ESP32',
+    piece: 'Condensador del ESP32',
     skill: 'Dimensionar un condensador de desacoplo',
     brief:
       'La tensión media es perfecta, pero cada vez que la radio arranca el consumo salta 300 mA en un microsegundo. El regulador y sus pistas tardan en reaccionar, la tensión cae por debajo de 3 V y el chip se reinicia.',

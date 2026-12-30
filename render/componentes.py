@@ -5,7 +5,7 @@ import os
 import sys
 
 import kit
-from kit import ALU, COPPER, EPOXY, LASER, PLASTIC, STEEL, TIN, Frame, mat, round_rect
+from kit import ALU, COPPER, EPOXY, GOLD, LASER, PLASTIC, STEEL, TIN, Frame, mat, round_rect
 import parts as P
 import robot
 
@@ -130,6 +130,100 @@ def reflective(f):
             f.tube([(s * 1.4, y * 2.5, 4.4), (s * 1.4, y * 2.5, 0)], 0.27, TIN())
 
 
+def cpu(f):
+    """Procesador de sobremesa: placa verde con la tapa metálica que reparte el calor."""
+    b = kit.Pcb(f, 45, 37.5, 'verde', z=1.3, thick=1.3, r=1, seed=4, grid=0.5, px=26)
+    lid = mat('#c9cbd0', 1, 0.34, aniso=0.5)
+    b.box(38, 31, 1.2, lid, bevel=0.35, r=2)
+    b.box(30, 27, 2.4, lid, bevel=0.5, r=2)
+    ink = mat('#4a4c52', 0.4, 0.7, wear=0)
+    for i, (t, s) in enumerate((('PROCESADOR', 3), ('8 núcleos  4,2 GHz', 1.9), ('2341 A7', 1.6))):
+        b.text(t, s, ink, 0, 5 - i * 5, 2.41)
+    for sx in (-1, 1):
+        for i in range(9):
+            P.cap(b.at(sx * 20.8, -14 + i * 3.5, 0, 90), '0402')
+    b.prism([(0, 0), (2.4, 0), (0, 2.4)], 0.02, GOLD(), -21.6, -17.8, 0.01, bevel=0)
+    b.finish()
+
+
+def gpu(f):
+    """Procesador gráfico: el silicio al aire, en el centro de su placa y rodeado de memorias."""
+    b = kit.Pcb(f, 92, 74, 'negro', z=1.6, r=1.5, seed=12, grid=0.5, px=22, reach=16)
+    g = b.at(0, 0)
+    g.box(44, 44, 1.6, mat('#1e5a3a', 0, 0.35, coat=0.4), bevel=0.15)
+    frame = kit.round_rect(43, 43, 1)
+    g.prism(frame, 1.1, mat('#b9bbc0', 1, 0.36), z=1.6, bevel=0.15, holes=[kit.round_rect(33, 33, 1)])
+    g.box(25, 22, 0.9, mat('#6d7686', 1, 0.07, coat=1, wear=0.01), z=1.6, bevel=0.06)
+    g.text('GPU  2341', 1.7, mat('#c4ccd8', 0.6, 0.5, wear=0), 0, 0, 2.503)
+    for sx in (-1, 1):
+        for k in (-1, 0, 1):
+            m = b.at(sx * 34, k * 19, 0, 90)
+            m.box(14, 12, 1.1, EPOXY(), z=0.25, bevel=0.12)
+            m.text('GDDR6', 1.7, LASER(), 0, 1.2, 1.352)
+            m.text('16 Gb', 1.3, LASER(), 0, -1.6, 1.352)
+        P.scatter(b, (min(sx * 24, sx * 26), -34, max(sx * 24, sx * 26), 34), 18, 3 + sx, ('0402', '0603'))
+    for k in (-1, 1):
+        for i in range(7):
+            P.cap(b.at(-18 + i * 6, k * 26), '0805')
+    b.finish()
+
+
+def wafer(f):
+    """Oblea de silicio de 300 mm con sus chips todavía sin cortar."""
+    f.lathe([(0, 0), (149.6, 0), (150, 0.4), (149.6, 0.8), (0, 0.8)], mat('#8d93a3', 1, 0.12, wear=0.01), seg=180)
+    tones = ['#5b6fa8', '#6a5ba8', '#4f86a0', '#7a5f9a', '#58799c']
+    w, h = 21, 17
+    for i in range(-7, 8):
+        for j in range(-9, 10):
+            x, y = i * w, j * h
+            if math.hypot(abs(x) + w / 2, abs(y) + h / 2) > 146:
+                continue
+            f.box(w - 0.9, h - 0.9, 0.05, mat(tones[(i * 2 + j) % 5], 0.95, 0.16, coat=0.7, wear=0.01), x, y, 0.8, bevel=0)
+            for (dx, dy, a, b, t) in ((-5, 3.4, 8, 7, '#8fa0d0'), (5, 3.4, 8, 7, '#8fa0d0'), (0, -4.6, 18, 5, '#b59a6a'), (0, 0, 18, 0.7, '#d8c890')):
+                f.box(a, b, 0.02, mat(t, 0.95, 0.22, coat=0.5, wear=0.01), x + dx, y + dy, 0.85, bevel=0)
+
+
+def battery(f):
+    robot.aa(f.at(0, 0, 7.15, 0, (0, 90)), '#23262d', '#c98f36')
+    f.at(-6, 0, 14.31).text('1,5 V   AA', 4.4, mat('#e9e7e0', 0, 0.5, wear=0))
+    f.at(19, 0, 14.31).text('+', 7, mat('#1b1c21', 0, 0.5, wear=0))
+
+
+def cable(f):
+    """Cable pelado: dentro de la funda hay hilos de cobre."""
+    red = mat('#c81e1a', 0, 0.38, coat=0.15)
+    f.tube([(-40, 9, 2.6), (-20, 3, 2.6), (0, 0, 2.6)], 2.4, red)
+    f.tube([(-40, -7, 2.6), (-22, -9, 2.6), (-2, -11, 2.6)], 2.4, mat('#17181c', 0, 0.38, coat=0.15))
+    cu = mat('#d9824a', 1, 0.22)
+    for ox, oy in ((0, 0), (-2, -11)):
+        for i in range(19):
+            r = 0 if i == 0 else 0.72 if i < 7 else 1.42
+            a = i * math.pi / 3 if i < 7 else i * math.pi / 6
+            y, z = r * math.cos(a), r * math.sin(a)
+            k = 1 + 0.5 * (i % 3)
+            f.tube([(ox - 1, oy + y, 2.6 + z), (ox + 8, oy + y * 1.1, 2.6 + z), (ox + 16 + k, oy + y * 2.1, max(0.4, 2.4 + z * 1.8))], 0.33, cu)
+
+
+def nand_chip(f):
+    P.dip(f, 14, ['SN74HC00N', '4 NAND  2341'])
+
+
+def ram(f):
+    b = kit.Pcb(f, 133, 31, 'verde', z=1.2, thick=1.2, r=1, seed=6, grid=0.6, px=18, reach=14)
+    for i in range(8):
+        m = b.at(-55 + i * 14.6 + (5 if i > 3 else 0), 3.4)
+        m.box(11, 13, 1.1, EPOXY(), z=0.2, bevel=0.12)
+        m.text('DDR4', 1.7, LASER(), 0, 1.4, 1.302)
+        m.text('8 Gb', 1.4, LASER(), 0, -1.6, 1.302)
+        for k in (-1, 1):
+            P.cap(m.at(k * 3, -8.4), '0402')
+    for i in range(72):
+        x = -62.5 + i * 1.75
+        if abs(x - 4) > 2.4:
+            b.box(1.1, 3.4, 0.05, GOLD(), x, -13.4, 0, bevel=0.01)
+    b.finish()
+
+
 def on_board(draw, w=9, h=7, mask='verde'):
     """Las piezas de montaje superficial se enseñan soldadas, con su placa como referencia de tamaño."""
     def build(f):
@@ -165,12 +259,20 @@ ITEMS = {  # nombre: (dibujo, centro, distancia, elevación, acimut)
     'L298N': (l298n, (0, 0, 9), 178, 38, -26),
     'FT': (reflective, (0, 0, 5), 52, 40, -28),
     'N20': (gearmotor, (0, 0, 5), 112, 38, -28),
+    'CPU': (cpu, (0, 0, 1.5), 150, 46, -26),
+    'GPU': (gpu, (0, 0, 1.5), 270, 46, -24),
+    'OBLEA': (wafer, (0, 0, 0), 940, 42, -16),
+    'PILA': (battery, (0, 0, 6), 140, 34, -24),
+    'CABLE': (cable, (-8, -3, 2), 110, 46, -14),
+    'NAND': (nand_chip, (0, 0, 2.4), 66, 42, -26),
+    'RAM': (ram, (0, 0, 1), 330, 46, -20),
     'MOTOR': (dc_motor, (3, 0, 6), 150, 32, -28),
 }
 
 
 def main():
-    only = sys.argv[1:]
+    only = [a for a in sys.argv[1:] if not a.startswith('--')]
+    draft = '--borrador' in sys.argv
     data = {}
     for name, (draw, center, dist, elev, azim) in ITEMS.items():
         if only and name not in only:
@@ -182,7 +284,9 @@ def main():
         kit.rig(center, dist * 0.6)
         kit.camera(center, dist, elev, azim, lens=70)
         png = os.path.join(kit.TMP, f'c_{name}.png')
-        kit.shoot(png, 480, 320, 96)
+        kit.shoot(png, 480, 320, 24 if draft else 96)
+        if draft:
+            continue
         out = os.path.join(os.path.dirname(os.path.abspath(__file__)), '../src/assets/componentes')
         kit.export(png, f'{out}/{name}.webp', 84, fade=0.12)
         if name == 'R':

@@ -163,10 +163,8 @@ def build():
         q = t.world(-40.6, 16.5 - i * 2.54, 1.2)
         s = b.world(31.8, y0, 1.2)
         w.tube([tuple(s), (s.x + 1.5, s.y, s.z + 4.5), ((s.x + q.x) / 2, (s.y + q.y) / 2 + 1, 13 + (i % 3) * 1.3), (q.x - 1.5, q.y, q.z + 4.5), tuple(q)], 0.7, RUBBER_WIRE(col))
-    a['divisor-bateria'] = (c.world(-10, -4, 8.6), a['divisor-bateria'])
-    a['polaridad'] = (b.world(22, -56, 6), b.world(18, -51, 2))
+    a['polaridad'] = b.world(22, -56, 6)
     a['usb-c'] = b.world(0, -62, 1.6)
-    a['desacoplo'] = (b.world(2, 37, 3.4), a['desacoplo'])
     return a
 
 

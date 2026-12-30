@@ -56,7 +56,7 @@ export const vga: Practice[] = [
   {
     id: 'niveles',
     title: 'Señales de 5 V para un chip de 3,3 V',
-    piece: 'Conector del bus',
+    piece: 'Chips del bus',
     skill: 'Adaptar niveles sin perder velocidad',
     brief:
       'El bus antiguo habla a 5 V y un millón de veces por segundo. El chip gráfico moderno se estropea por encima de 3,6 V. Bájale la tensión, pero que la señal siga llegando a tiempo.',
@@ -113,7 +113,7 @@ export const vga: Practice[] = [
   {
     id: 'dac',
     title: 'Cuatro verdes con dos bits',
-    piece: 'Conversor de color (DAC)',
+    piece: 'Resistencias de color (DAC)',
     skill: 'Convertir bits en una tensión con resistencias',
     brief:
       'La tarjeta usa 6 bits por color completo: dos para rojo, dos para verde y dos para azul. El monitor espera de 0 a 0,7 V sobre su resistencia de 75 Ω. Convierte los dos bits del verde en cuatro niveles bien repartidos.',

@@ -48,7 +48,7 @@ export const placa: Practice[] = [
   {
     id: 'auriculares',
     title: 'Un chasquido y nada de graves',
-    piece: 'Salida de audio',
+    piece: 'Condensadores de audio',
     skill: 'Acoplar audio a una carga de baja impedancia',
     brief:
       'El chip de sonido trabaja centrado en 1,65 V. Conectado directo, esa tensión fija empuja la membrana del auricular hacia fuera y la calienta. Quítala, pero que un bajo de 100 Hz siga llegando entero.',
@@ -87,7 +87,7 @@ export const placa: Practice[] = [
   {
     id: 'bus-i2c',
     title: 'La placa no reconoce la memoria',
-    piece: 'Ranuras de memoria',
+    piece: 'Bus de la memoria',
     skill: 'Elegir los pull-up de un bus I²C',
     brief:
       'Cada módulo de memoria cuenta sus características por un bus de dos hilos. Los chips solo saben poner la línea a 0 o soltarla, y ahora nadie la sube. El bus tiene 100 pF de cable y va a 400 kHz: tiene que subir a tiempo.',
@@ -182,7 +182,7 @@ export const placa: Practice[] = [
   {
     id: 'vrm',
     title: '20 amperios para el procesador',
-    piece: 'Fases del procesador',
+    piece: 'Bobinas del procesador',
     skill: 'Repartir corriente entre dos fases',
     brief:
       'El procesador pide 1,2 V y 20 A. Con una sola fase, la bobina se satura a 18 A y todo se calienta. La placa ya tiene un segundo conmutador que trabaja a contratiempo, pero está sin conectar. Haz que las dos fases se repartan el trabajo.',
@@ -232,7 +232,7 @@ export const placa: Practice[] = [
   {
     id: 'terminacion',
     title: 'La señal rebota en la pista',
-    piece: 'Ranura PCIe',
+    piece: 'Resistencias del bus PCIe',
     skill: 'Adaptar la impedancia de una pista rápida',
     brief:
       'A 50 MHz una pista de 15 cm ya no es un simple cable: la señal tarda 1 ns en llegar, rebota en el extremo y vuelve. El receptor ve picos de más de 5 V que lo dañan. Elimina el rebote sin retrasar la señal.',

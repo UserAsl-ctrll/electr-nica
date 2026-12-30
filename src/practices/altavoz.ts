@@ -106,7 +106,7 @@ export const altavoz: Practice[] = [
   {
     id: 'separador',
     title: 'El altavoz de agudos se quema',
-    piece: 'Altavoz de agudos',
+    piece: 'Filtro de agudos',
     skill: 'Repartir frecuencias entre dos altavoces',
     brief:
       'Los dos altavoces reciben toda la música. El pequeño no puede moverse con los graves y se quema; el grande emborrona los agudos. Manda a cada uno su parte.',

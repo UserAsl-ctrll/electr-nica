@@ -84,7 +84,6 @@ def build():
     p.at(0, 0, 0, 0, (28, 0)).text('3,7 V  180 mAh', 3, mat('#f2f2ee', 0, 0.5, wear=0), -3, 0, 5.02)
     for k, c in enumerate(('#c81e1a', '#141418')):
         w.tube([(-26, -62 - k * 2, 6), (-19, -61 - k * 2, 4), (-14, -52 - k, 1.2), (-16.5 + k * 3, -44, 1.6), (-17 + k * 2.4, -39, 2.1)], 0.55, RUBBER_WIRE(c))
-    a['consumo'] = (p.world(-4, 0, 5), a['consumo'])
 
     # ---- Vibrador de botón ----
     v = w.at(4, -63, 0.4)
@@ -93,7 +92,7 @@ def build():
     v.text('0834', 1.6, mat('#4b4d54', 0.2, 0.7, wear=0), z=2.76)
     for k, c in enumerate(('#c81e1a', '#2456b8')):
         w.tube([(3 + k * 2, -58.4, 1.6), (3 + k * 2, -53, 1.2), (3.5 + k * 1.5, -47, 1.4), (3 + k * 2, -40, 2)], 0.45, RUBBER_WIRE(c))
-    a['haptico'] = (v.world(0, 0, 3), b.world(4, 0.5, 1))
+    a['haptico'] = b.world(4, 0.5, 1)
 
     # ---- Micrófonos ----
     for k in (0, 1):
@@ -136,7 +135,7 @@ def build():
     e.box(6.4, 4.8, 0.1, mat('#39e07c', 0, 0.2, emit=2.2), z=7.36, bevel=0.03)
     e.prism([(-1.9, -20), (1.9, -20), (1.9, -5), (-1.9, -5)], 0.2, fx, z=0.4, bevel=0.04)
     e.box(6, 3, 1, PLASTIC('#e6e2d6'), 0, -20, 0.2, bevel=0.15)
-    a['elevador'] = (e.world(0, 0, 7.4), b.world(47, 0, 1.8))
+    a['elevador'] = b.world(47, 0, 1.8)
     return a
 
 

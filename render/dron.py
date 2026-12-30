@@ -168,7 +168,7 @@ def build():
     res(v.at(-12.8, 2, 0, 90), '103', '0603')
     res(v.at(-9.6, -5, 0, 0), '103', '0603')
     v.ref('VTX ON', -9.6, 8.6, 1.2)
-    a['interruptor-alto'] = (v.world(3, 0, 2.6), v.world(-9.6, 1, 1))
+    a['interruptor-alto'] = v.world(-9.6, 1, 1)
     v.finish()
     # Antena
     q = v.world(14, -9, 1.5)
@@ -209,7 +209,7 @@ def build():
         p = al.world(-5 + i * 2.54, -8.4, 0.5)
         s = B.world(-37, 12 - i * 2.2, 10)
         w.tube([tuple(p), (p.x + 2, p.y - 6, 5), (p.x + 22 - i * 2, p.y - 8 + i * 1.6, 3), tuple(B.world(-45, 9 - i * 2, 6)), tuple(s)], 0.62, RUBBER_WIRE('#c81e1a' if i == 4 else '#17181c' if i == 0 else '#e9e7e0'))
-    a['alarma-bateria'] = (al.world(3, 1, 5), al.world(-2, 1, 1))
+    a['alarma-bateria'] = al.world(-2, 1, 1)
     al.finish()
     return a
 

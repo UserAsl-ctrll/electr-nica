@@ -144,7 +144,7 @@ def sensors(w, a):
             g.at(3, k * 1.6).pad(0, 0, 1.1, 1.1)
         s.ref(str(i + 1), -3.4, y, 1.2, 90)
     s.finish()
-    a['ventana'] = (s.world(1.4, -21, 1), s.world(2, -21.5, -1))
+    a['ventana'] = s.world(2, -21.5, -1)
 
 
 def build():

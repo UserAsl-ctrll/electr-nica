@@ -112,7 +112,7 @@ def build():
     res(b.at(66.4, -37, 0, 90), '182', '0603')
     b.ref('SMBUS', 65, -42, 1.7)
     b.ref('DIMM A1  B1  A2  B2', 75, -33.4, 2)
-    a['bus-i2c'] = (b.world(70.6, 20, 7), b.world(63, -38, 0.6))
+    a['bus-i2c'] = b.world(63, -38, 0.6)
     # Alimentación
     atx(b.at(108, 40, 0, 90), 12)
     atx(b.at(-70, 112), 4)
@@ -125,7 +125,7 @@ def build():
     soic(b.at(31, 102.6, 0, 90), 8, ['LM358'], size=0.8)
     for i in range(4):
         res(b.at(37 + i * 2.2, 102.6, 0, 90), ('103', '154', '103', '472')[i], '0603')
-    a['histeresis'] = (b.world(36, 114, 10), b.world(35, 106, 2))
+    a['histeresis'] = b.world(36, 114, 10)
     fan(b.at(100, -38, 0, 90))
     b.ref('SYS_FAN', 108, -38, 1.7, 90)
     # Ranuras
@@ -137,7 +137,7 @@ def build():
     for i in range(8):
         res(b.at(-54 + i * 3.6, -32.4, 0, 90), '390', '0603')
         cap(b.at(-52.2 + i * 3.6, -32.4, 0, 90), '0402')
-    a['terminacion'] = (b.world(-34, -26, 11), b.world(-42, -31, 1.5))
+    a['terminacion'] = b.world(-42, -31, 1.5)
     # M.2
     m = b.at(8, -46)
     m.box(5.6, 21, 4, PLASTIC('#15161a'), -42, 0, 0, bevel=0.3)
@@ -174,7 +174,7 @@ def build():
     sot23(b.at(6.4, -85), 'KL3')
     crystal(b.at(1, -98, 0, 90), '32.768')
     cap(b.at(6.6, -91), '0603')
-    a['pila-reloj'] = (p.world(0, 0, 4.6), b.world(12, -87, 1.5))
+    a['pila-reloj'] = p.world(0, 0, 4.6)
     # Audio
     qfp(b.at(-92, -92), 7, 7, 12, 12, 0.5, ['ALC', '1220'], size=1.3)
     for i in range(5):
@@ -199,7 +199,7 @@ def build():
         j.box(15, 12, 13, PLASTIC('#17181c', 0.4), bevel=0.4)
         j.box(3, 11.4, 12.4, mat(c1, 0, 0.4), -7, 0, 0.3, bevel=0.3)
         j.lathe([(1.9, 0), (3.2, 0), (3.2, 1.6), (1.9, 1.6)], GOLD(), -10, 0, 6.5, axis='x')
-    a['auriculares'] = (k.world(4, -33, 13), b.world(-88, -76, 4))
+    a['auriculares'] = b.world(-88, -76, 4)
     # SATA, USB frontal y mandos
     for i in range(3):
         g = b.at(113.5, -62 - i * 16)
