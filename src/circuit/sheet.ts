@@ -42,16 +42,22 @@ export interface BomLine {
   note: string
 }
 
+/** Con el circuito en marcha se sabe si un condensador grande puede ser electrolítico y dónde va su negativo. */
+function bigCap(p: Part, runs: Report['runs']): Pick<BomLine, 'part' | 'note'> {
+  const max = Math.max(...runs.map((r) => r.usage[p.id].vMax))
+  const min = Math.min(...runs.map((r) => r.usage[p.id].vMin))
+  if (min < -0.5 && max > 0.5)
+    return { part: { ...p, p: { ...p.p, film: 1 } }, note: 'De película o bipolar: aquí la tensión cambia de sentido y un electrolítico normal se estropearía' }
+  return { part: p, note: `Electrolítico, 25 V o más. La raya, el negativo, en la pata ${max > -min ? 2 : 1}` }
+}
+
 function note(p: Part): string {
   switch (p.kind) {
     case 'R': {
       const w = (p.p?.pmax ?? 0.25) >= 1 ? `${p.p!.pmax} W` : '1/4 W, 5 %'
       return p.value! >= 1 ? `${w}. Bandas: ${colorBands(p.value!).join(', ')}` : `${w}, tipo shunt`
     }
-    case 'C': {
-      const code = capCode(p.value!)
-      return code ? `Cerámico, 25 V o más. Marcado ${code}` : 'Electrolítico, 25 V o más. La raya marca el negativo'
-    }
+    case 'C': return `Cerámico, 25 V o más. Marcado ${capCode(p.value!)}`
     case 'L': return `Corriente de saturación de ${p.p?.isat ?? 4} A o más`
     case 'D': return SCHOTTKYS[p.model ?? 'SS34'].note
     case 'LED': return `Cae ${fmt(LEDS[p.model ?? 'rojo'].vf, 'V')} al encenderse`
@@ -71,8 +77,9 @@ export function sheet(circuit: Circuit, report: Report) {
   const bom = new Map<string, BomLine>()
   for (const p of circuit.parts) {
     if (p.kind === 'GND' || p.kind === 'RAIL' || isBox(p.kind)) continue
-    const line: BomLine = { part: p, refs: [p.id], name: p.label ?? CATALOG[p.kind].name, value: partValue(p), note: note(p) }
-    const key = `${line.name}|${line.value}`
+    const about = p.kind === 'C' && !capCode(p.value!) ? bigCap(p, report.runs) : { part: p, note: note(p) }
+    const line: BomLine = { ...about, refs: [p.id], name: p.label ?? CATALOG[p.kind].name, value: partValue(p) }
+    const key = `${line.name}|${line.value}|${line.note}`
     const same = bom.get(key)
     if (same) same.refs.push(p.id)
     else bom.set(key, line)
@@ -89,9 +96,12 @@ export function sheet(circuit: Circuit, report: Report) {
   const connections = [...nets]
     .filter(([n, pins]) => pins.length > 1 || n === 0)
     .sort(([a], [b]) => a - b)
-    .map(([n, pins], i) => ({ name: n === 0 ? 'Masa' : `Nudo ${i}`, pins }))
+    .map(([n, pins], i, all) => ({ name: n === 0 ? 'Masa' : `Nudo ${all[0][0] === 0 ? i : i + 1}`, pins }))
 
-  const measures = report.results.map((r) => ({ label: r.check.label, scenario: r.scenario, value: fmt(r.value, unitOf(r.check)) }))
+  const measures = report.results.map((r) => {
+    const unit = unitOf(r.check)
+    return { label: r.check.label, scenario: r.scenario, value: unit === 'V' && Math.abs(r.value) < 1e-3 ? 'Menos de 1 mV' : fmt(r.value, unit) }
+  })
   return { bom: [...bom.values()], connections, measures }
 }
 

@@ -6,7 +6,8 @@ const PREFIX: [number, string][] = [
 export function fmt(x: number, unit: string, digits = 3): string {
   if (!Number.isFinite(x)) return '—'
   const a = Math.abs(x)
-  if (a < 1e-13) return `0 ${unit}`
+  // Por debajo de 1 µV solo queda el redondeo del simulador.
+  if (a < (unit === 'V' ? 1e-6 : 1e-13)) return `0 ${unit}`
   const [m, p] = PREFIX.find(([m]) => a >= m * 0.9995) ?? PREFIX[PREFIX.length - 1]
   const n = Number((x / m).toPrecision(digits))
   return `${String(n).replace('.', ',').replace('-', '−')} ${p}${unit}`
@@ -61,7 +62,7 @@ export function colorBands(ohms: number): string[] {
 /** Marcado de tres cifras de un condensador: 100 nF → "104" */
 export function capCode(farads: number): string | null {
   const pf = farads * 1e12
-  if (pf < 10 || farads >= 1e-6) return null
+  if (pf < 10 || farads > 1.001e-6) return null
   const e = Math.floor(Math.log10(pf) + 1e-9) - 1
   return `${Math.round(pf / 10 ** e)}${e}`
 }

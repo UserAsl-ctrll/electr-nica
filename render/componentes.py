@@ -99,6 +99,7 @@ ITEMS = {  # nombre: (dibujo, centro, distancia, elevación, acimut)
     'R': (lambda f: P.axial(f, (10, 10, 10, 10), length=14, pads=False), (0, 0, 1.2), 33, 58, 0),
     'SHUNT': (on_board(lambda f: P.res(f, 'R100', '2512'), 14, 9), (0, 0, 1.5), 52, 48, -24),
     'C': (ceramic, (0, -3, 1.6), 58, 46, -24),
+    'FILM': (on_board(lambda f: P.film_cap(f, 18, 7, 12, '#d8a12a', ('15µF 100V', 'MKP')), 23, 12), (0, 0, 5), 86, 40, -28),
     'CE': (electrolytic, (0, 4, 3), 62, 46, 152),
     'L': (toroid, (0, -2.4, 2), 100, 48, -22),
     'D': (on_board(lambda f: P.diode(f)), (0, 0, 1.8), 40, 46, -26),

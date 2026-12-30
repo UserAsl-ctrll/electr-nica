@@ -355,7 +355,7 @@ export const gafas: Practice[] = [
     ],
     formulas: [{ f: 'V_GS = 1,8 V − V_surtidor', d: 'Con la línea alta vale 0: cortado. Con la línea a 0 vale 1,8 V: conduce.' }, { f: 'V_GS > V_th', d: 'Hace falta un MOSFET que conduzca con 1,8 V.' }],
     hints: ['Quita el cable que une los dos lados y pon el MOSFET en su lugar.', 'Surtidor al procesador, drenador al sensor y puerta fija a la alimentación de 1,8 V.', 'El 2N7002 no llega a conducir con 1,8 V. Usa el AO3400.'],
-    real: 'Los módulos «conversor de nivel I²C» de cuatro canales son esto, repetido cuatro veces. Sirve para buses de drenador abierto. Para señales rápidas, como una pantalla, hace falta un chip conversor.',
+    real: 'El AO3400 se anuncia para 2,5 V porque ahí mueve amperios. Aquí le sobra con 1,8 V: empieza a conducir antes de 1,5 V y solo pasa medio miliamperio. Los módulos «conversor de nivel I²C» de cuatro canales son esto, repetido cuatro veces. Sirve para buses de drenador abierto. Para señales rápidas, como una pantalla, hace falta un chip conversor.',
     solution: {
       cut: [['P1.o', 'P2.o']], add: [NMOS('Q1', 16, 13, { rot: 1, model: 'AO3400' })],
       wires: [['Q1.g', 'V1.o'], ['Q1.s', 'P1.o'], ['Q1.d', 'P2.o']],

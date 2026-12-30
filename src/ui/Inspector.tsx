@@ -30,7 +30,7 @@ function lookOf(part: Part): string | null {
     }
     case 'C': {
       const code = capCode(part.value!)
-      return code ? `En la tuya leerás «${code}».` : 'Electrolítico: la franja marca el negativo.'
+      return code ? `En la tuya leerás «${code}».` : 'De este tamaño suele ser electrolítico. La hoja de montaje te dirá el tipo y dónde va el negativo.'
     }
     case 'D': return SCHOTTKYS[part.model ?? 'SS34'].note
     case 'ZENER': return ZENERS[part.model ?? '5V1'].note

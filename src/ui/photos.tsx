@@ -26,6 +26,8 @@ const LED_TINT: Record<string, string> = { verde: 'hue-rotate(118deg)' }
 
 function photoName(p: Part): string {
   if (p.kind === 'R') return p.value! < 1 ? 'SHUNT' : 'R'
+  if (p.p?.film) return 'FILM'
+  if (p.model === 'TVS5') return 'D'
   if (p.kind === 'C') return capCode(p.value!) ? 'C' : 'CE'
   return PART[p.model ?? ''] ? p.model! : p.kind
 }

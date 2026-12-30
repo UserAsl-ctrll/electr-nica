@@ -306,7 +306,7 @@ export const placa: Practice[] = [
       { f: 'V_chip = V_ruptura + I · r_d', d: 'r_d es la resistencia del protector ya conduciendo.' },
     ],
     hints: ['Un diodo Zener entre la línea y masa, con el cátodo hacia la línea.', 'Prueba el de 5,1 V: sus 7 Ω, por 12 A, dejan pasar más de 80 V.', 'Elige el modelo TVS5, que tiene 0,4 Ω.'],
-    real: 'Colócalo pegado al conector y con el camino a masa muy corto: 1 cm de pista añade decenas de voltios. En USB 3 su capacidad debe ser menor de 0,5 pF para no estropear los datos.',
+    real: 'No provoques descargas para probarlo: compruébalo solo con los datos. Colócalo pegado al conector y con el camino a masa muy corto: 1 cm de pista añade decenas de voltios. En USB 3 su capacidad debe ser menor de 0,5 pF para no estropear los datos.',
     solution: { add: [ZENER('D1', 16, 11, { rot: 3, model: 'TVS5' })], wires: [['D1.k', 'P2.o'], ['D1.a', 'G1.g']] },
     exam: (pick) => {
       const kv = pick([2, 4, 8])
