@@ -23,6 +23,13 @@ export interface Entry {
   /** Aciertos seguidos en el examen y fecha del próximo repaso (AAAA-MM-DD). */
   exam?: { level: number; due: string }
   project?: Project
+  /** Mejores marcas con el aparato en 3D. */
+  model?: { built?: Built; found?: number }
+}
+
+export interface Built {
+  seconds: number
+  errors: number
 }
 export type Progress = Record<string, Entry>
 
@@ -69,6 +76,13 @@ export const saveDraft = (id: string, draft: Circuit) => update(id, () => ({ dra
 export const recordFail = (id: string) => update(id, (e) => ({ fails: e.fails + 1 }))
 export const recordSolved = (id: string, circuit: Circuit) =>
   update(id, (e) => ({ solved: { at: e.solved?.at ?? today(), circuit }, draft: circuit }))
+
+const better = (a: Built, b?: Built) => !b || a.errors < b.errors || (a.errors === b.errors && a.seconds < b.seconds)
+/** Guarda la marca solo si mejora la anterior: primero cuentan los errores y luego el tiempo. */
+export const recordModel = (id: string, m: { built?: Built; found?: number }) =>
+  update(id, ({ model: old = {} }) => ({
+    model: { built: m.built && better(m.built, old.built) ? m.built : old.built, found: Math.max(m.found ?? 0, old.found ?? 0) },
+  }))
 
 export function createProject(project: Project): string {
   const id = `proyecto-${Date.now().toString(36)}`

@@ -1,5 +1,6 @@
 /** Portada: un aparato abierto. Cada pieza lleva a su práctica. */
 import { useLayoutEffect, useRef, useState } from 'react'
+import { MODELS, modelKey } from '../models'
 import { DEVICES, type DeviceInfo } from '../practices'
 import type { Practice } from '../practices/types'
 import { statusOf, useProgress } from '../progress/store'
@@ -87,7 +88,10 @@ export function Home({ device }: { device: DeviceInfo }) {
     <main className="home" data-device={device.id}>
       <div className="intro">
         <h1>{device.name}</h1>
-        <p>Toca una pieza y arregla su circuito. Un simulador comprueba que funcione de verdad. {device.about}</p>
+        <div>
+          <p>Toca una pieza y arregla su circuito. Un simulador comprueba que funcione de verdad. {device.about}</p>
+          {MODELS[device.id] && <a className="btn strong" href={`#${modelKey(device.id)}`}>Desmóntalo en 3D</a>}
+        </div>
       </div>
       <div className="stage" ref={stage}>
         <ul className="tags left">{left.map(tag)}</ul>

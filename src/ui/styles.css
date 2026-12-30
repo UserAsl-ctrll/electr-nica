@@ -93,6 +93,33 @@ sub { font-size: 0.72em; line-height: 0; }
 .shelf a[aria-current] img { background: var(--field); border-radius: 6px; }
 .shelf a:hover:not([aria-current]) b { text-decoration: underline; text-underline-offset: 4px; }
 
+/* Aparato en 3D: ocupa la pantalla y solo se desplaza el panel. */
+.intro > div { display: grid; gap: 14px; justify-items: start; }
+.model { display: grid; grid-template-columns: minmax(0, 1fr) 390px; height: calc(100dvh - 56px); background: var(--field); }
+.view { position: relative; overflow: hidden; }
+.canvas { position: absolute; inset: 0; }
+.canvas canvas { display: block; touch-action: none; cursor: grab; }
+.canvas canvas:active { cursor: grabbing; }
+.loading { position: absolute; inset: 0; display: grid; place-content: center; justify-items: center; gap: 14px; background: var(--field); font-weight: 650; padding: 20px; text-align: center; }
+.loading img { width: min(100%, 520px); height: auto; opacity: 0.55; }
+.pin { position: absolute; left: 0; top: 0; pointer-events: none; }
+.pin b { position: absolute; bottom: 20px; left: 0; transform: translateX(-50%); white-space: nowrap; background: var(--ink); color: #fff; border-radius: 6px; padding: 5px 12px; }
+.pin::before { content: ''; position: absolute; left: -1.5px; bottom: 0; width: 3px; height: 21px; background: var(--ink); }
+.whole { position: absolute; left: 20px; top: 20px; background: var(--paper); }
+.bench { background: var(--paper); border-left: 4px solid var(--ink); overflow-y: auto; display: grid; align-content: start; }
+.bench header { padding: 14px 22px 16px; display: grid; gap: 12px; }
+.bench .segment { flex-wrap: nowrap; }
+.bench .segment button { flex: 1; padding-inline: 6px; text-align: center; }
+.bench section { padding: 6px 22px 22px; display: grid; gap: 12px; justify-items: start; }
+.bench h1 { font-size: 25px; }
+.link { background: none; border: 0; padding: 0; text-decoration: underline; text-underline-offset: 3px; }
+.count { font-weight: 650; color: var(--soft); font-variant-numeric: tabular-nums; }
+.parts { border-top: 2px solid var(--line); padding: 8px 12px 24px; }
+.parts button { width: 100%; min-height: 44px; text-align: left; background: none; border: 0; border-radius: 6px; padding: 6px 10px; }
+.parts button:hover { background: #ecebee; }
+.parts button[aria-pressed='true'] { background: var(--field); font-weight: 650; }
+.parts .out { color: var(--soft); text-decoration: line-through; }
+
 /* Camino de lecciones: cada tramo es una placa y los temas, pistas que se van encendiendo. */
 .welcome { background: var(--field); padding: 40px 40px 36px; display: grid; grid-template-columns: minmax(0, 1fr) minmax(300px, 440px); gap: 28px 60px; align-items: center; }
 .welcome > div { display: grid; gap: 14px; }
@@ -473,6 +500,13 @@ pre { background: #ecebee; padding: 16px; border-radius: 6px; overflow-x: auto; 
   .shelf a:last-child { grid-column-end: -1; }
 }
 @media (max-width: 860px) {
+  .model { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) minmax(210px, 42%); }
+  .bench { border-left: 0; border-top: 4px solid var(--ink); }
+  .bench header { padding: 10px 16px; }
+  .bench .back { display: none; }
+  .bench section { padding: 2px 16px 14px; gap: 9px; }
+  .bench h1 { font-size: 21px; }
+  .whole { left: 12px; top: 12px; }
   /* Con muchas piezas, el cajón se desliza de lado en vez de empujar el circuito fuera de la pantalla. */
   .tray:has(button:nth-child(9)) { display: grid; grid-auto-flow: column; grid-auto-columns: max-content; grid-template-rows: auto auto; overflow-x: auto; width: calc(100vw - 32px); padding-bottom: 8px; }
   .welcome { grid-template-columns: minmax(0, 1fr); padding: 26px 16px 28px; }

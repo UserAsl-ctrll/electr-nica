@@ -5,11 +5,12 @@ Avanza hacia +x, con el eje de las ruedas en x = 0. Las medidas coinciden con la
 import math
 
 import kit
-from kit import ALU, COPPER, GOLD, PLASTIC, RUBBER, STEEL, TIN, Frame, Pcb, mat, round_rect
+from kit import PLASTIC, RUBBER, STEEL, Frame, Pcb, mat, piece, round_rect
 from parts import RUBBER_WIRE, cap, elco, jst, led_smd, qfn, qfp, res, scatter, screw, sot23, sot223, solder_row, standoff
 
 R = 16  # radio de la rueda
 SIDE = 45  # del centro a la rueda
+SIDES = {1: 'izq', -1: 'der'}
 
 
 def wheel(f):
@@ -40,6 +41,10 @@ def gearmotor(f):
     can = [(5.9 * math.cos(t), max(-5, min(5, 6.4 * math.sin(t)))) for t in [2 * math.pi * i / 72 for i in range(72)]]
     f.prism(can, 15, STEEL(), z=-24.4, bevel=0.35)
     f.prism([(x * 0.98, y * 0.98) for x, y in can], 1.2, PLASTIC('#e8e6df', 0.45), z=-25.6, bevel=0.2)
+
+
+def encoder(f):
+    """Imán en la cola del motor y la plaquita que cuenta sus pasos."""
     b = Pcb(f, 12, 13, 'verde', z=-26.2, rot=0, tilt=(180, 0), thick=1, r=0.6, seed=3, grid=0.25, px=50)
     sot23(b.at(3.4, 3.6), 'H41')
     sot23(b.at(-3.4, 3.6), 'H41')
@@ -75,9 +80,10 @@ def battery(f):
     for i in range(4):
         x = (i - 1.5) * 14.8
         g = f.at(x, 0, 9, 0, (90 if i % 2 else -90, 0))
-        aa(g, '#23262d', '#c98f36')
         up = 1 if i % 2 else -1
-        f.at(x, -up * 5, 16.06, 90 if i % 2 else -90).text('AA  1,5 V', 3.6, mat('#e9e7e0', 0, 0.5, wear=0), 0, 0, 0.04)
+        with piece('pilas'):
+            aa(g, '#23262d', '#c98f36')
+            f.at(x, -up * 5, 16.06, 90 if i % 2 else -90).text('AA  1,5 V', 3.6, mat('#e9e7e0', 0, 0.5, wear=0), 0, 0, 0.04)
         for s in (-1, 1):
             for n in range(3):
                 f.at(x, s * 26.2, 9, 0, (90, 0)).lathe([(2 + n, -0.4), (2.4 + n, 0), (2 + n, 0.4)], STEEL())
@@ -89,37 +95,45 @@ def board(w, a):
     for hx, hy, _ in b.holes:
         standoff(b.at(hx, hy, -14.6), 13, r=2.5)
         screw(b.at(hx, hy), 2.4, 1.6)
-    qfp(b.at(1, 1, 0, 45), 7, 7, 8, 8, 0.8, ['ATMEGA', '328P'], h=1.1, size=0.95)
+    with piece('chip'):
+        qfp(b.at(1, 1, 0, 45), 7, 7, 8, 8, 0.8, ['ATMEGA', '328P'], h=1.1, size=0.95)
     a['curvas'] = b.world(1, 1, 1)
     # Puente en H en su propia plaquita
-    d = Pcb(b.at(1, 21, 5.4), 17, 15, 'morado', r=0.8, seed=5, grid=0.25, px=44)
-    qfn(d.at(0, 0.4), 4, ['DRV', '8833'], 4, 0.65, size=0.78)
-    for s in (-1, 1):
-        solder_row(d.at(s * 7, 0, 0, 90), 5)
-        b.at(1 + s * 7, 21, 2.6, 90).box(12.7, 2.4, 2.6, PLASTIC('#17181c'), z=-1.4, bevel=0.15)
-    cap(d.at(0, 5, 0), '0805')
-    res(d.at(-3, -4.8), 'R20', '0603')
-    res(d.at(1.4, -4.8), 'R20', '0603')
-    d.finish()
+    with piece('puente'):
+        d = Pcb(b.at(1, 21, 5.4), 17, 15, 'morado', r=0.8, seed=5, grid=0.25, px=44)
+        qfn(d.at(0, 0.4), 4, ['DRV', '8833'], 4, 0.65, size=0.78)
+        for s in (-1, 1):
+            solder_row(d.at(s * 7, 0, 0, 90), 5)
+            b.at(1 + s * 7, 21, 2.6, 90).box(12.7, 2.4, 2.6, PLASTIC('#17181c'), z=-1.4, bevel=0.15)
+        cap(d.at(0, 5, 0), '0805')
+        res(d.at(-3, -4.8), 'R20', '0603')
+        res(d.at(1.4, -4.8), 'R20', '0603')
+        d.finish()
     a['cuesta'] = b.world(1, 21, 6)
     # Regulador y sus condensadores
-    sot223(b.at(1.4, -21, 0, 90), ['AMS1117', '3.3'])
-    cap(b.at(8.6, -21, 0, 90), '1206', '#b98c4a')
-    cap(b.at(-6.6, -21, 0, 90), '1206', '#b98c4a')
+    with piece('regulador'):
+        sot223(b.at(1.4, -21, 0, 90), ['AMS1117', '3.3'])
+    with piece('condensadores'):
+        cap(b.at(8.6, -21, 0, 90), '1206', '#b98c4a')
+        cap(b.at(-6.6, -21, 0, 90), '1206', '#b98c4a')
     a['reinicio'] = b.world(1.4, -21, 1.6)
     # Transistores del freno
-    for k in (-1, 1):
-        sot23(b.at(-8.4, 7.2 + k * 2.4, 0, 90), 'A19T' if k > 0 else 'A09T')
+    with piece('freno'):
+        for k in (-1, 1):
+            sot23(b.at(-8.4, 7.2 + k * 2.4, 0, 90), 'A19T' if k > 0 else 'A09T')
     a['freno'] = b.world(-8.4, 7.2, 1)
     # Filtro RC de la señal de los sensores
-    res(b.at(9.6, -6.4, 0, 90), '103', '0805')
-    cap(b.at(9.6, -10, 0, 90), '0805')
+    with piece('filtro'):
+        res(b.at(9.6, -6.4, 0, 90), '103', '0805')
+        cap(b.at(9.6, -10, 0, 90), '0805')
     b.ref('A0', 11.8, -8, 1.2, 90)
     a['zigzag'] = b.world(9.6, -8.2, 1)
-    led_smd(b.at(8.6, 9, 0, 90), '#36d06a', 1)
+    with piece('led'):
+        led_smd(b.at(8.6, 9, 0, 90), '#36d06a', 1)
     # Conectores de los motores
     for s in (-1, 1):
-        jst(b.at(-8.6, s * 29, 0, 90), 2, plug=True, wires=())
+        with piece('conector-' + SIDES[s]):
+            jst(b.at(-8.6, s * 29, 0, 90), 2, plug=True, wires=())
     b.ref('IZQ', -3.6, 30.6, 1.3)
     b.ref('DER', -3.6, -30.6, 1.3)
     a['torcido'] = b.world(-8.6, 29, 5)
@@ -153,31 +167,43 @@ def build():
     # Chasis de aluminio con hueco para las ruedas
     tail, nose, wide, slim = -77, 35, 41, 38
     plate = [(tail + 5, -wide), (nose - 9, -slim), (nose, -slim + 9), (nose, slim - 9), (nose - 9, slim), (tail + 5, wide), (tail, wide - 6), (tail, -wide + 6)]
-    w.prism(plate, 2, mat('#d3422a', 0.75, 0.34, aniso=0.3), z=7.6, bevel=0.35, holes=[(-6 + 12 * i, 0, 1.6) for i in range(3)])
+    with piece('chasis'):
+        w.prism(plate, 2, mat('#d3422a', 0.75, 0.34, aniso=0.3), z=7.6, bevel=0.35, holes=[(-6 + 12 * i, 0, 1.6) for i in range(3)])
     for s in (-1, 1):
         # El motor, tumbado, con el eje hacia fuera
         m = w.at(0, s * 34, R, 0, (-90 * s, 0))
-        gearmotor(m)
-        bracket(w.at(0, s * 26 - 4, 9.6))
-        wheel(w.at(0, s * SIDE, R, 0, (-90 * s, 0)))
-        for k in (-1, 1):
-            screw(w.at(k * 8.7, s * 26, 11.6), 1.5, 1.1)
+        with piece('motor-' + SIDES[s]):
+            gearmotor(m)
+            bracket(w.at(0, s * 26 - 4, 9.6))
+            for k in (-1, 1):
+                screw(w.at(k * 8.7, s * 26, 11.6), 1.5, 1.1)
+        with piece('encoder-' + SIDES[s]):
+            encoder(m)
+        with piece('rueda-' + SIDES[s]):
+            wheel(w.at(0, s * SIDE, R, 0, (-90 * s, 0)))
         # Cables del motor a la placa
         for k, c in enumerate(('#d3221c', '#17181c')):
-            w.tube([(-3 + k * 6, s * 7.6, 18), (-8, s * (9 + k * 2), 27), (0, s * (22 + k * 2), 33), (8, s * (27.8 + k * 2), 30.6), (13, s * (28 + k * 2), 28.4)], 0.62, RUBBER_WIRE(c))
+            with piece('cable-' + SIDES[s]):
+                w.tube([(-3 + k * 6, s * 7.6, 18), (-8, s * (9 + k * 2), 27), (0, s * (22 + k * 2), 33), (8, s * (27.8 + k * 2), 30.6), (13, s * (28 + k * 2), 28.4)], 0.62, RUBBER_WIRE(c))
     a['encoder'] = w.world(0, 4, R + 5)
-    battery(w.at(-44, 0, 9.6))
+    with piece('portapilas'):
+        battery(w.at(-44, 0, 9.6))
     for k, (c, y) in enumerate((('#d3221c', -20), ('#17181c', -24))):
-        w.tube([(-14, y, 15), (-9, y - 2, 25), (4, y - 4 + k, 32), (13, -30 + k * 2, 30), (20, -29 + k * 2.2, 25)], 0.85, RUBBER_WIRE(c))
-    board(w, a)
-    sensors(w, a)
+        with piece('cable-pilas'):
+            w.tube([(-14, y, 15), (-9, y - 2, 25), (4, y - 4 + k, 32), (13, -30 + k * 2, 30), (20, -29 + k * 2.2, 25)], 0.85, RUBBER_WIRE(c))
+    with piece('placa'):
+        board(w, a)
+    with piece('sensores'):
+        sensors(w, a)
     for i in range(6):  # cinta de la barra a la placa
         y = -9 + i * 1.5
         c = ('#d3221c', '#17181c', '#e8b423', '#e9e7e0', '#2f7d3b', '#2a5bc0')[i]
-        w.tube([(32, y, 24.6), (36, y, 26), (39, y, 20), (37, y, 12.2)], 0.5, RUBBER_WIRE(c))
-    ball = w.at(27, 0, 0)
-    ball.blob(9, 9, 4.5, STEEL(), z=4.5)
-    ball.cyl(6.4, 4, PLASTIC('#17181c'), z=3.9, bevel=0.4)
+        with piece('cinta'):
+            w.tube([(32, y, 24.6), (36, y, 26), (39, y, 20), (37, y, 12.2)], 0.5, RUBBER_WIRE(c))
+    with piece('bola'):
+        ball = w.at(27, 0, 0)
+        ball.blob(9, 9, 4.5, STEEL(), z=4.5)
+        ball.cyl(6.4, 4, PLASTIC('#17181c'), z=3.9, bevel=0.4)
     return a
 
 

@@ -39,6 +39,7 @@ No hay servidor, cuentas ni base de datos. El progreso se guarda en el navegador
 | `src/practices` | El contenido: un archivo por aparato, solo datos | `circuit` |
 | `src/lessons` | Los temas: un archivo por etapa, solo datos. `logic.ts` tiene las máquinas de los experimentos (sumador, CPU, GPU, oblea) | `circuit`, `practices` |
 | `src/projects.ts` | Los encargos de la mesa libre y su cajón de piezas | `practices` |
+| `src/models` | Los aparatos en 3D: qué es cada pieza y en qué orden se monta, solo datos | nada |
 | `src/progress` | Cuaderno, proyectos y repasos | `circuit` |
 | `src/ui` | React: portada, banco, osciloscopio, hoja de montaje | todo lo anterior |
 | `render` | Modelos 3D en Python de los que salen las fotos de `src/assets` | nada |
@@ -86,6 +87,16 @@ python -m venv .venv && .venv/bin/pip install -r requirements.txt
 Los borradores se guardan en `$RENDER_TMP` (por defecto `/tmp/destripa-render`). `build.py` también escribe `src/assets/puntos.json`, con el lugar de cada práctica en la foto, calculado desde el modelo.
 
 `python build.py <aparato> --puntos` recalcula solo ese archivo, sin renderizar. `python build.py robot --vistas` rehace los recortes del robot que se mueven por la pista.
+
+## Aparatos en 3D
+
+El mismo modelo de Python del que salen las fotos da también el que se gira y se desmonta en la app (`#desmonta-<aparato>`). Por ahora, el robot. Para añadir otro:
+
+1. En `render/<aparato>.py`, envuelve lo que construye cada pieza en `with piece('<pieza>'):`.
+2. `cd render && python modelo.py <aparato>`: escribe `src/assets/modelos/<aparato>.bin` (malla ligera comprimida) y las caras de sus placas. Avisa si algo no pertenece a ninguna pieza.
+3. En `src/models/<aparato>.ts`, explica cada pieza en orden de montaje: qué hace, en qué se apoya (`needs`), sobre qué va (`on`) y qué lección o práctica le toca. Añádelo a `src/models/index.ts`.
+
+`test/models.test.ts` comprueba que las piezas del modelo y las explicadas son las mismas, que se desmonta y se monta entero en ese orden y que no pesa demasiado. `src/ui/scene.ts` es lo único que conoce Three.js; se descarga solo al abrir el 3D y dibuja únicamente cuando algo se mueve, para no gastar batería.
 
 ## Android
 

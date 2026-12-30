@@ -2,6 +2,7 @@
 import math
 import os
 import random
+from contextlib import contextmanager
 
 import bpy  # primero: es quien da acceso a bmesh y mathutils
 import bmesh
@@ -19,6 +20,25 @@ TMP = os.environ.get('RENDER_TMP', '/tmp/destripa-render')
 os.makedirs(TMP, exist_ok=True)
 
 _mats, _meshes = {}, {}
+# Modelo ligero para girarlo en el teléfono: misma forma con muchos menos triángulos.
+LIGHT = False
+_piece = ['']
+
+
+@contextmanager
+def piece(name):
+    """Todo lo que se construye dentro pertenece a esa pieza, que se podrá quitar en el modelo 3D."""
+    _piece.append(name)
+    try:
+        yield
+    finally:
+        _piece.pop()
+
+
+def link(o):
+    o['pieza'] = _piece[-1]
+    bpy.context.scene.collection.objects.link(o)
+    return o
 
 
 def reset():
@@ -190,6 +210,8 @@ def _cached(key, build):
 
 
 def _prism(pts, h, bevel, seg, top_only=False, holes=()):
+    if LIGHT:
+        bevel, seg = (bevel if bevel >= 0.25 else 0), 1
     bm = bmesh.new()
     vs = [bm.verts.new((x, y, 0)) for x, y in pts]
     if holes:
@@ -199,7 +221,7 @@ def _prism(pts, h, bevel, seg, top_only=False, holes=()):
                 ring = [bm.verts.new((x, y, 0)) for x, y in hole]
             else:
                 hx, hy, hr = hole
-                ring = [bm.verts.new((hx + hr * math.cos(a), hy + hr * math.sin(a), 0)) for a in np.linspace(0, 2 * math.pi, 33)[:-1]]
+                ring = [bm.verts.new((hx + hr * math.cos(a), hy + hr * math.sin(a), 0)) for a in np.linspace(0, 2 * math.pi, 17 if LIGHT else 33)[:-1]]
             edges += [bm.edges.new((ring[i], ring[(i + 1) % len(ring)])) for i in range(len(ring))]
         bmesh.ops.triangle_fill(bm, use_beauty=True, use_dissolve=False, edges=edges)
         faces = list(bm.faces)
@@ -219,6 +241,7 @@ def _prism(pts, h, bevel, seg, top_only=False, holes=()):
 
 def round_rect(w, d, r, n=8, x=0, y=0):
     r = min(r, w / 2 - 1e-4, d / 2 - 1e-4)
+    n = min(n, 3) if LIGHT else n
     out = []
     for cx, cy, a0 in ((w / 2 - r, d / 2 - r, 0), (-w / 2 + r, d / 2 - r, 90), (-w / 2 + r, -d / 2 + r, 180), (w / 2 - r, -d / 2 + r, 270)):
         for k in range(n + 1):
@@ -263,10 +286,12 @@ class Frame:
                 o.material_slots[0].material = material
         else:
             me.materials.append(material)
-        bpy.context.scene.collection.objects.link(o)
-        return o
+        return link(o)
 
     def box(self, w, d, h, mat, x=0, y=0, z=0, bevel=0.1, rot=0, r=0, taper=0, seg=3, axis='z'):
+        if LIGHT:
+            bevel, seg = (bevel if bevel >= 0.25 else 0), 1
+
         def build():
             pts = round_rect(w, d, r) if r else [(-w / 2, -d / 2), (w / 2, -d / 2), (w / 2, d / 2), (-w / 2, d / 2)]
             bm = _prism(pts, h, 0, seg)
@@ -288,6 +313,9 @@ class Frame:
 
     def lathe(self, profile, mat, x=0, y=0, z=0, seg=64, axis='z', smooth=35):
         """Pieza de revolución a partir de su perfil [(radio, altura)]."""
+        if LIGHT:
+            seg = max(10, min(seg // 2, int(8 + 3 * max(r for r, _ in profile))))
+
         def build():
             bm = bmesh.new()
             rings = []
@@ -305,14 +333,17 @@ class Frame:
 
     def cyl(self, r, h, mat, x=0, y=0, z=0, bevel=0.08, axis='z', seg=64):
         b = min(bevel, h * 0.45, r * 0.45)
-        arc = [(r - b + b * math.sin(a), h - b + b * math.cos(a)) for a in np.linspace(math.pi / 2, 0, 5)]
-        low = [(r - b + b * math.cos(a), b - b * math.sin(a)) for a in np.linspace(math.pi / 2, 0, 5)]
+        if LIGHT and b < 0.25:
+            return self.lathe([(0, 0), (r, 0), (r, h), (0, h)], mat, x, y, z, seg, axis)
+        k = 2 if LIGHT else 5
+        arc = [(r - b + b * math.sin(a), h - b + b * math.cos(a)) for a in np.linspace(math.pi / 2, 0, k)]
+        low = [(r - b + b * math.cos(a), b - b * math.sin(a)) for a in np.linspace(math.pi / 2, 0, k)]
         return self.lathe([(0, 0), *low, *arc, (0, h)], mat, x, y, z, seg, axis)
 
     def blob(self, w, d, h, mat, x=0, y=0, z=0):
         def build():
             bm = bmesh.new()
-            bmesh.ops.create_uvsphere(bm, u_segments=20, v_segments=12, radius=0.5)
+            bmesh.ops.create_uvsphere(bm, u_segments=10 if LIGHT else 20, v_segments=6 if LIGHT else 12, radius=0.5)
             return _finish(bm, 180)
         return self.put(_cached(('blob',), build), mat, x, y, z, scale=(w, d, h * 2))
 
@@ -321,8 +352,8 @@ class Frame:
         cu = bpy.data.curves.new('c', 'CURVE')
         cu.dimensions = '3D'
         cu.bevel_depth = r
-        cu.bevel_resolution = 5
-        cu.resolution_u = res
+        cu.bevel_resolution = 1 if LIGHT else 5
+        cu.resolution_u = 5 if LIGHT else res
         cu.use_fill_caps = True
         sp = cu.splines.new('BEZIER')
         sp.bezier_points.add(len(pts) - 1)
@@ -333,15 +364,16 @@ class Frame:
         cu.materials.append(mat)
         o = bpy.data.objects.new('t', cu)
         o.matrix_world = self.m
-        bpy.context.scene.collection.objects.link(o)
-        return o
+        return link(o)
 
     def text(self, s, size, mat, x=0, y=0, z=0, rot=0, align='CENTER', h=0.004, axis='z', font=FONT):
         cu = bpy.data.curves.new('t', 'FONT')
         cu.body = s
         cu.size = size
         cu.align_x, cu.align_y = align, 'CENTER'
-        cu.extrude = h
+        cu.extrude = 0 if LIGHT else h
+        if LIGHT:
+            cu.resolution_u = 1
         cu.font = next((f for f in bpy.data.fonts if f.filepath == font), None) or bpy.data.fonts.load(font)
         cu.materials.append(mat)
         o = bpy.data.objects.new('t', cu)
@@ -351,8 +383,7 @@ class Frame:
         elif axis == 'x':
             t = t @ Matrix.Rotation(math.pi / 2, 4, 'Z') @ Matrix.Rotation(math.pi / 2, 4, 'X')
         o.matrix_world = self.m @ t
-        bpy.context.scene.collection.objects.link(o)
-        return o
+        return link(o)
 
     def decal(self, w, d, material, x=0, y=0, z=0, rot=0, axis='z'):
         """Plano con imagen (pantallas, etiquetas)."""
@@ -378,7 +409,8 @@ class Frame:
         ang = math.atan2(self.board[1][0], self.board[0][0])
         self.pcb.pads.append((p.x, p.y, w, d, ang, self.group, hole, net, shape))
         if solder:
-            self.blob(w * 0.98, d * 0.98, 0.12, TIN(), x, y, 0)
+            with piece(self.pcb.piece):  # el estaño se queda en la placa
+                self.blob(w * 0.98, d * 0.98, 0.12, TIN(), x, y, 0)
 
     def silk(self, pts, width=0.15, closed=True):
         if self.pcb:
@@ -406,6 +438,7 @@ class Pcb(Frame):
     def __init__(self, parent, w, h, mask='azul', x=0, y=0, z=0, rot=0, tilt=(0, 0), thick=1.6, px=24, r=2, holes=(), outline=None, seed=1, reach=26, grid=0.4, finish='oro'):
         f = parent.at(x, y, z, rot, tilt)
         super().__init__(f.m, self, Matrix())
+        self.piece = _piece[-1]
         self.w, self.h, self.mask, self.thick, self.px, self.holes = w, h, mask, thick, px, list(holes)
         self.outline = outline or round_rect(w, h, r)
         self.seed, self.reach, self.grid, self.surface = seed, reach, grid, finish
@@ -417,6 +450,10 @@ class Pcb(Frame):
     def finish(self):
         name = os.path.join(TMP, f'pcb{len(bpy.data.materials)}_{os.getpid()}')
         draw_board(self, name, *[tuple(int(c.lstrip('#')[i:i + 2], 16) for i in (0, 2, 4)) for c in MASKS[self.mask]], FONT)
+        with piece(self.piece):
+            self._body(name)
+
+    def _body(self, name):
         side = mat({'negro': '#1c1a16', 'blanco': '#d8d2b8'}.get(self.mask, '#a9a35f'), 0, 0.7, grain=0.03, scale=4)
         self.prism(self.outline, self.thick - 0.01, side, z=-self.thick, bevel=0, holes=self.holes)
         top = image_mat(name + '_c.png', coat=0.25, bump=name + '_b.png', metal_map=name + '_m.png', rough_map=name + '_r.png', bump_mm=0.05)

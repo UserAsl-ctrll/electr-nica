@@ -1,19 +1,21 @@
 import { useEffect, useMemo, useSyncExternalStore } from 'react'
 import logo from '../assets/logo.svg'
 import { findLesson, LESSONS, lessonKey } from '../lessons'
+import { findModel } from '../models'
 import { DEVICES, findPractice, PRACTICES } from '../practices'
 import { isDue, useProgress, type Entry } from '../progress/store'
 import { briefOf, taskOf } from '../projects'
 import { Home } from './Home'
 import { Learn } from './Learn'
 import { Lesson } from './Lesson'
+import { Model } from './Model'
 import { Notebook } from './Notebook'
 import { macroPhoto } from './photos'
 import { Practice } from './Practice'
 import { Project, Projects } from './Projects'
 import { Sheet } from './Sheet'
 
-/** Direcciones: #aprende, #tema-x, #aparato, #practica, #proyectos, #proyecto-x, #hoja-(practica o proyecto) y #cuaderno. */
+/** Direcciones: #aprende, #tema-x, #aparato, #desmonta-(aparato), #practica, #proyectos, #proyecto-x, #hoja-(practica o proyecto) y #cuaderno. */
 const useHash = () =>
   useSyncExternalStore(
     (f) => {
@@ -28,7 +30,7 @@ const tabOf = (hash: string): Tab => {
   const id = hash.replace(/^hoja-/, '')
   if (id === 'cuaderno') return 'cuaderno'
   if (id.startsWith('proyecto')) return 'proyectos'
-  return findPractice(id) || DEVICES.some((d) => d.id === id) ? 'repara' : 'aprende'
+  return findModel(id) || findPractice(id) || DEVICES.some((d) => d.id === id) ? 'repara' : 'aprende'
 }
 
 function ProjectSheet({ id, entry }: { id: string; entry: Entry }) {
@@ -42,6 +44,8 @@ function View({ hash }: { hash: string }) {
   const progress = useProgress()
   if (hash === 'cuaderno') return <Notebook />
   if (hash === 'proyectos') return <Projects />
+  const model = findModel(hash)
+  if (model) return <Model key={hash} model={model} />
   const isSheet = hash.startsWith('hoja-')
   const id = isSheet ? hash.slice(5) : hash
   const entry = progress[id]
