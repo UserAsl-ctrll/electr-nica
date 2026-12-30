@@ -10,7 +10,9 @@ import type { Hit, Scene3D } from './scene'
 
 type Mode = 'mirar' | 'buscar' | 'montar'
 const MODES: [Mode, string][] = [['mirar', 'Desmontar'], ['buscar', 'Encontrar'], ['montar', 'Montar']]
-const list = (names: string[]) => names.join(', ').replace(/, ([^,]*)$/, ' y $1').toLowerCase()
+/** Nombre en mitad de una frase: solo baja la primera letra, para no estropear «LED», «AA» o «3,3 V». */
+const low = (name: string) => (/^[A-Z]{2}/.test(name) ? name : name[0].toLowerCase() + name.slice(1))
+const list = (names: string[]) => (names.length < 2 ? names.map(low).join('') : `${names.slice(0, -1).map(low).join(', ')} y ${low(names.at(-1)!)}`)
 const clock = (s: number) => `${Math.floor(s / 60)}:${String(Math.round(s % 60)).padStart(2, '0')}`
 const shuffle = <T,>(all: T[]) => all.map((v) => [Math.random(), v] as const).sort((a, b) => a[0] - b[0]).map((v) => v[1])
 const NONE: ReadonlySet<string> = new Set()
@@ -76,10 +78,10 @@ export function Model({ model }: { model: Data }) {
     if (!twins(ask.id, id)) {
       setQuiz({ ...quiz, missed: true })
       setSel(null)
-      return setSay({ text: `Eso es: ${byId.get(id)!.name.toLowerCase()}. Prueba otra vez.`, bad: true })
+      return setSay({ text: `Eso es: ${low(byId.get(id)!.name)}. Prueba otra vez.`, bad: true })
     }
     const right = quiz.right + (quiz.missed ? 0 : 1)
-    setSay({ text: `Sí, ${ask.name.toLowerCase()}. ${ask.what}` })
+    setSay({ text: `Sí, ${low(ask.name)}. ${ask.what}` })
     setSel(id)
     setQuiz({ ...quiz, at: quiz.at + 1, right, missed: false })
     if (quiz.at + 1 === quiz.asks.length) recordModel(key, { found: right })
