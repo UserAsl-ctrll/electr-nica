@@ -5,6 +5,7 @@ import { consola } from './consola'
 import { dron } from './dron'
 import { gafas } from './gafas'
 import { placa } from './placa'
+import { robot } from './robot'
 import type { DeviceId, Practice } from './types'
 import { vga } from './vga'
 
@@ -16,8 +17,9 @@ export interface DeviceInfo {
   practices: Practice[]
 }
 
-/** En orden de dificultad. Añadir una práctica es añadir una entrada a uno de estos archivos. */
+/** El robot abre el taller; los demás van en orden de dificultad. Añadir una práctica es añadir una entrada a uno de estos archivos. */
 const RAW: DeviceInfo[] = [
+  { id: 'robot', name: 'Robot rastreador', about: 'Motores, sensores y control. Cada reparación se demuestra en la pista.', practices: robot },
   { id: 'consola', name: 'Consola ESP32', about: 'Ley de Ohm, entradas digitales, divisores y alimentación.', practices: consola },
   { id: 'vga', name: 'Tarjeta gráfica VGA', about: 'Tiempos RC, señales rápidas y paso de digital a analógico.', practices: vga },
   { id: 'dron', name: 'Dron', about: 'Potencia: motores, transistores, filtros y convertidores.', practices: dron },
@@ -50,7 +52,11 @@ export function resume(p: Practice, saved: Circuit): Circuit {
     if (!s) return part
     const mine = { ...part, x: s.x, y: s.y, rot: s.rot }
     if (part.duty !== undefined) mine.duty = s.duty ?? part.duty
-    if (!part.sealed) mine.value = s.value
+    if (part.knobs) mine.knobs = { ...part.knobs, ...s.knobs }
+    if (!part.sealed) {
+      mine.value = s.value
+      mine.model = s.model
+    }
     return mine
   })
   const own = saved.parts.filter((s) => !s.fixed && !parts.some((q) => q.id === s.id))

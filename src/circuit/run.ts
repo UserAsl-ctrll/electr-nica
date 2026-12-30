@@ -1,6 +1,8 @@
 /** Pasa de la placa dibujada a resultados: monta la red, la resuelve y comprueba los objetivos. */
 import { solve } from '../engine/solve'
 import type { Device, Solution } from '../engine/types'
+import { drive, type Trip } from '../robot/drive'
+import type { Ride } from '../robot/types'
 import { CATALOG, type Usage } from './catalog'
 import type { Bench, Check, Circuit, Measure, Part, Pin, Scenario, Timing } from './types'
 
@@ -61,6 +63,8 @@ export interface Run {
   signal: (m: Measure, k: number) => number
   usage: Record<string, Usage>
   faults: Record<string, string>
+  /** El recorrido, si la placa va en un robot. */
+  trip?: Trip
 }
 
 export function applyScenario(circuit: Circuit, s: Scenario): Circuit {
@@ -73,10 +77,12 @@ export function applyScenario(circuit: Circuit, s: Scenario): Circuit {
   }
 }
 
-export function runScenario(circuit: Circuit, scenario: Scenario, timing?: Timing): Run {
+export function runScenario(circuit: Circuit, scenario: Scenario, timing?: Timing, ride?: Ride): Run {
   const set = applyScenario(circuit, scenario)
   const net = compile(set)
-  const sol: Solution = solve(net.devices, net.nodes, timing)
+  const robot = ride && timing && drive(net, set.parts, ride, timing, scenario.bot)
+  const sol: Solution = solve(net.devices, net.nodes, timing, robot?.before)
+  const trip = robot?.trip
   const from = timing ? Math.round((timing.from / timing.stop) * timing.steps) : 0
 
   const byId = new Map(set.parts.map((p) => [p.id, p]))
@@ -90,6 +96,7 @@ export function runScenario(circuit: Circuit, scenario: Scenario, timing?: Timin
   }
   const signal = (m: Measure, k: number) => {
     if ('v' in m) return typeof m.v === 'string' ? sol.v(net.node[m.v], k) : sol.v(net.node[m.v[0]], k) - sol.v(net.node[m.v[1]], k)
+    if ('bot' in m) return trip!.signals[m.bot][k]
     return 'i' in m ? amps(m.i, k) : across(m.p, k) * amps(m.p, k)
   }
 
@@ -114,7 +121,7 @@ export function runScenario(circuit: Circuit, scenario: Scenario, timing?: Timin
     const f = CATALOG[part.kind].limit?.(u, part)
     if (f) faults[part.id] = f
   }
-  return { scenario, parts: set.parts, t: sol.t, ok: sol.ok, from, node: net.node, signal, usage, faults }
+  return { scenario, parts: set.parts, t: sol.t, ok: sol.ok, from, node: net.node, signal, usage, faults, trip }
 }
 
 export function stat(run: Run, m: Measure, how: Check['stat'] = 'avg', level = 0): number {
@@ -144,7 +151,9 @@ export function stat(run: Run, m: Measure, how: Check['stat'] = 'avg', level = 0
   return how === 'min' ? min : how === 'max' ? max : how === 'pp' ? max - min : sum / (last - run.from + 1)
 }
 
-export const unitOf = (c: Check) => (c.stat === 'cross' ? 's' : c.stat === 'flips' ? 'veces' : 'v' in c.measure ? 'V' : 'i' in c.measure ? 'A' : 'W')
+const BOT_UNIT = { dist: 'm', dev: 'm', speed: 'm/s', resets: 'veces' }
+export const unitOf = ({ stat, measure: m }: Check) =>
+  stat === 'cross' ? 's' : stat === 'flips' ? 'veces' : 'v' in m ? 'V' : 'i' in m ? 'A' : 'bot' in m ? BOT_UNIT[m.bot] : 'W'
 
 export interface CheckResult {
   check: Check
@@ -161,7 +170,7 @@ export interface Report {
 }
 
 export function evaluate(circuit: Circuit, bench: Bench): Report {
-  const runs = bench.scenarios.map((s) => runScenario(circuit, s, bench.timing))
+  const runs = bench.scenarios.map((s) => runScenario(circuit, s, bench.timing, bench.ride))
   const results = bench.checks.flatMap((check) =>
     runs
       .filter((r) => !check.in || check.in.includes(r.scenario.name))

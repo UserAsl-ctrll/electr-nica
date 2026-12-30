@@ -503,6 +503,20 @@ def camera(target, dist, elev, azim, lens=85, fstop=None, focus=None):
     return o
 
 
+def ortho(target, width, axis):
+    """Vista sin perspectiva, desde arriba ('z') o de lado ('y'), con +x hacia la derecha."""
+    c = bpy.data.cameras.new('o')
+    c.type = 'ORTHO'
+    c.ortho_scale = width
+    c.clip_end = 20000
+    o = bpy.data.objects.new('o', c)
+    x, y, z = target
+    o.location = (x, y, 1000) if axis == 'z' else (x, y - 1000, z)
+    o.rotation_euler = (0, 0, 0) if axis == 'z' else (math.pi / 2, 0, 0)
+    bpy.context.scene.collection.objects.link(o)
+    bpy.context.scene.camera = o
+
+
 def shoot(path, w, h, samples=96, transparent=True, exposure=0.0):
     sc = bpy.context.scene
     sc.render.engine = 'CYCLES'

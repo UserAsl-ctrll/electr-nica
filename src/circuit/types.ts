@@ -1,7 +1,8 @@
 import type { Transient, Wave } from '../engine/types'
+import type { Bot, Ride } from '../robot/types'
 
 export type Kind =
-  | 'R' | 'C' | 'L' | 'D' | 'LED' | 'PD' | 'ZENER' | 'NMOS' | 'PMOS' | 'NPN' | 'PNP' | 'POT' | 'OA' | 'LDO' | 'SW' | 'MOTOR' | 'LOAD' | 'LINE'
+  | 'R' | 'C' | 'L' | 'D' | 'LED' | 'PD' | 'ZENER' | 'NMOS' | 'PMOS' | 'NPN' | 'PNP' | 'POT' | 'OA' | 'LDO' | 'SW' | 'MOTOR' | 'LOAD' | 'LINE' | 'HB' | 'FT'
   | 'GND' | 'RAIL' | 'PIN' | 'IN' | 'CHIP' | 'MIC' | 'ISRC'
 
 /** Una pieza sobre la placa. Solo datos: se guarda tal cual en el cuaderno. */
@@ -24,6 +25,8 @@ export interface Part {
   wave?: Wave
   /** Ciclo de trabajo ajustable de un conmutador (0 a 1). */
   duty?: number
+  /** Ajustes del programa que lleva el chip: ganancias, velocidad… */
+  knobs?: Record<string, number>
   /** Parámetros internos: resistencia de salida, límites, etc. */
   p?: Record<string, number>
 }
@@ -40,9 +43,16 @@ export interface Circuit {
 export interface Scenario {
   name: string
   set?: Record<string, Partial<Part>>
+  /** Cambios en el robot: más peso, menos agarre… */
+  bot?: Partial<Bot>
 }
 
-export type Measure = { v: Pin | [Pin, Pin] } | { i: string } | { p: string }
+/**
+ * Lo que se mide del robot en la pista: `dist`, metros avanzados; `dev`, metros a un lado de la línea;
+ * `speed`, m/s; `resets`, reinicios del chip.
+ */
+export type BotSignal = 'dist' | 'dev' | 'speed' | 'resets'
+export type Measure = { v: Pin | [Pin, Pin] } | { i: string } | { p: string } | { bot: BotSignal }
 
 export interface Check {
   label: string
@@ -66,4 +76,6 @@ export interface Bench {
   scenarios: Scenario[]
   checks: Check[]
   timing?: Timing
+  /** Si la placa va montada en un robot: pista, ruedas, sensores y programa. */
+  ride?: Ride
 }

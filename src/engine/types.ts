@@ -23,8 +23,12 @@ export type Device =
   | { k: 'Q'; n: [number, number, number]; is: number; bf: number; br: number; p?: boolean }
   /** Operacional rail a rail alimentado entre masa y vdd: [+, -, salida]. */
   | { k: 'OA'; n: [number, number, number]; vdd: number; gain: number }
-  /** Regulador lineal: [entrada, salida, masa]. */
-  | { k: 'LDO'; n: [number, number, number]; vref: number; rout: number; rdrop: number }
+  /** Regulador lineal: [entrada, salida, masa]. `vdrop`: tensión fija que necesita de más en la entrada. */
+  | { k: 'LDO'; n: [number, number, number]; vref: number; rout: number; rdrop: number; vdrop?: number }
+  /** Interruptor que se cierra cuando la tensión entre n[2] y n[3] pasa de `vt`. */
+  | { k: 'S'; n: [number, number, number, number]; vt: number; ron: number }
+  /** Rozamiento seco: corriente fija que siempre se opone a la tensión, sea cual sea su signo. */
+  | { k: 'F'; n: [number, number]; i: number }
 
 export interface Transient {
   stop: number
@@ -32,6 +36,9 @@ export interface Transient {
   /** Desde dónde arranca: todo descargado, en reposo, o en el valor medio de las señales. */
   init: 'zero' | 'op' | 'avg'
 }
+
+/** Se llama antes de calcular la muestra k, con las anteriores ya resueltas. Puede cambiar el valor de las fuentes. */
+export type BeforeStep = (k: number, v: Solution['v'], i: Solution['i']) => void
 
 export interface Solution {
   /** Instantes calculados. En continua hay uno solo. */

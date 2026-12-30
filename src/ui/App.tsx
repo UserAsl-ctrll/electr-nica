@@ -36,7 +36,7 @@ export function App() {
   return (
     <>
       <header className="top">
-        <a href="#consola" className="brand"><img src={logo} alt="" width={36} height={36} />Destripa</a>
+        <a href={`#${DEVICES[0].id}`} className="brand"><img src={logo} alt="" width={36} height={36} />Destripa</a>
         <a href="#cuaderno" className="book" aria-current={hash === 'cuaderno' ? 'page' : undefined}>
           Cuaderno{due > 0 && <span>{due} {due === 1 ? 'repaso' : 'repasos'}</span>}
         </a>

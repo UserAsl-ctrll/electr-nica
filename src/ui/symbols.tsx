@@ -21,6 +21,8 @@ const SHAPES: Partial<Record<Kind, (part: Part) => React.ReactNode>> = {
   LDO: () => (<><path d="M-60 0H-40M40 0H60M0 20V40" /><rect x={-40} y={-20} width={80} height={40} /></>),
   SW: (p) => (<><path d={p.on ? 'M-40 0H-16M16 0H40M-16 -4H16M0 -4V-16M-7 -16H7' : 'M-40 0H-16M16 0H40M-16 -11H16M0 -11V-22M-7 -22H7'} /><circle cx={-16} cy={0} r={3} /><circle cx={16} cy={0} r={3} /></>),
   MOTOR: () => (<><path d={lead2} /><circle r={20} /></>),
+  HB: () => (<><path d="M-60 -20H-40M-60 20H-40M40 -20H60M40 20H60M0 -60V-40M0 40V60" /><rect x={-40} y={-40} width={80} height={80} /></>),
+  FT: () => (<><path d="M0 -40V-20L-10 -8M-10 8L0 20V40M-10 -16V16M-34 -14l11 7m-6 1l6 -1l-3 -5M-34 0l11 7m-6 1l6 -1l-3 -5" /><path d="M0 20l-9 -2l5 -7z" className="solid" /></>),
   LOAD: () => (<><path d={lead2} /><rect x={-20} y={-14} width={40} height={28} className="solid" /></>),
   GND: () => <path d="M0 0V20M-16 20H16M-10 27H10M-4 34H4" />,
 }

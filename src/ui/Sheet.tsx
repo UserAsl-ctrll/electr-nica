@@ -3,6 +3,7 @@ import { useMemo, useState } from 'react'
 import { evaluate } from '../circuit/run'
 import { sheet, sheetText } from '../circuit/sheet'
 import { toSpice } from '../circuit/spice'
+import { programOf } from '../robot/brain'
 import { resume, type DeviceInfo } from '../practices'
 import type { Practice } from '../practices/types'
 import { useProgress } from '../progress/store'
@@ -16,10 +17,13 @@ export function Sheet({ practice, device }: { practice: Practice; device: Device
   const data = useMemo(() => {
     if (!solved) return null
     const circuit = resume(practice, solved.circuit)
+    const { scenarios, timing, ride } = practice.bench
+    const knobs = circuit.parts.find((p) => p.id === ride?.brain?.knobs)?.knobs
     return {
       circuit,
+      sketch: ride?.brain && knobs ? programOf(ride.brain.program).sketch?.(knobs) : undefined,
       ...sheet(circuit, evaluate(circuit, practice.bench)),
-      spice: toSpice(circuit, practice.bench.scenarios[0], practice.bench.timing, practice.title),
+      spice: toSpice(circuit, scenarios[0], ride && timing ? { ...timing, init: 'zero' } : timing, practice.title),
     }
   }, [solved, practice])
 
@@ -62,21 +66,32 @@ export function Sheet({ practice, device }: { practice: Practice; device: Device
         <ul className="nets">{data.connections.map((c) => <li key={c.name}><b>{c.name}</b> {c.pins.join(' + ')}</li>)}</ul>
       </section>
       <section>
-        <h2>Qué tiene que marcar tu multímetro</h2>
+        <h2>{practice.bench.ride ? 'Qué tiene que salir en la mesa y en la pista' : 'Qué tiene que marcar tu multímetro'}</h2>
         <div className="scroll">
           <table>
             <thead><tr><th>Medida</th><th>Condición</th><th>Valor</th></tr></thead>
             <tbody>{data.measures.map((m) => <tr key={m.label + m.scenario}><td>{m.label}</td><td>{m.scenario}</td><td>{m.value}</td></tr>)}</tbody>
           </table>
         </div>
-        <p>Con resistencias del 5 %, una diferencia de hasta un 10 % es normal.</p>
+        <p>Con resistencias del 5 %, una diferencia de hasta un 10 % es normal.{practice.bench.ride && ' El agarre, la inercia y el peso son estimaciones: tu robot recorrerá otra distancia, pero mejorará en lo mismo.'}</p>
       </section>
       <section>
         <h2>Al montarlo de verdad</h2>
         <p>{practice.real}</p>
       </section>
+      {data.sketch && (
+        <section>
+          <h2>Programa para Arduino</h2>
+          <p>Lleva tus ganancias. Pensado para una placa de 3,3 V con el DRV8833.</p>
+          <pre>{data.sketch}</pre>
+          <div className="row">
+            <button type="button" className="btn" onClick={() => copy('Programa copiado', data.sketch!)}>Copiar programa</button>
+          </div>
+        </section>
+      )}
       <section className="spice">
         <h2>Para LTspice o ngspice</h2>
+        {practice.bench.ride && <p>Solo lleva la parte eléctrica: la pista y el programa no caben en este formato.</p>}
         <pre>{data.spice}</pre>
         <div className="row">
           <button type="button" className="btn" onClick={() => copy('Circuito copiado', data.spice)}>Copiar</button>

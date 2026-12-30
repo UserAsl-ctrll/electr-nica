@@ -2,6 +2,7 @@
  * Catálogo de piezas: terminales, tamaño, modelo eléctrico y límites físicos.
  * Para añadir una pieza nueva basta con una entrada aquí y su símbolo en ui/symbols.tsx.
  */
+import { VT } from '../engine/solve'
 import type { Device, Wave } from '../engine/types'
 import type { Kind, Part } from './types'
 import { E24, E6, fmt, series } from './format'
@@ -69,8 +70,30 @@ export const ZENERS: Record<string, { vz: number; rd: number; pmax: number; note
   '12V': { vz: 12, rd: 10, pmax: 0.5, note: 'Zener de 12 V y 500 mW (BZX55C12)' },
   TVS5: { vz: 6, rd: 0.4, pmax: 50, note: 'Supresor de descargas para líneas de 5 V (tipo ESD9B5)' },
 }
+/** `vd`: caída fija que necesita por encima de la salida. `rd`: la parte que crece con la corriente. */
+export const LDOS: Record<string, { vd: number; rd: number; iMax: number; pmax: number; note: string }> = {
+  ME6211: { vd: 0, rd: 0.4, iMax: 0.5, pmax: 0.5, note: '3,3 V fijos, 500 mA. Le basta con 0,1 V de más en la entrada. Máximo 6 V' },
+  LDL1117: { vd: 0, rd: 0.3, iMax: 1.2, pmax: 1, note: '3,3 V fijos, 1,2 A y baja caída: 0,35 V. Mismas patas que el AMS1117. Hasta 18 V' },
+  AMS1117: { vd: 1, rd: 0.25, iMax: 0.8, pmax: 1, note: '3,3 V fijos, 800 mA. Necesita más de 1 V de sobra en la entrada' },
+}
+/** Puente en H. `vd`: caída fija en cada transistor. `ron`: su resistencia. `iMax`: corriente continua que aguanta. */
+export const BRIDGES: Record<string, { vd: number; ron: number; iMax: number; note: string }> = {
+  L298N: { vd: 0.7, ron: 0.57, iMax: 2, note: 'Bipolar, de los años 80. Se queda con unos 2,5 V a 1 A' },
+  DRV8833: { vd: 0, ron: 0.18, iMax: 1.5, note: 'MOSFET. 0,36 Ω en total, de 2,7 a 10,8 V' },
+}
+/**
+ * Motorreductores con giro: resistencia, bobina, tensión y par por vuelta en la rueda, rozamiento seco e inercia.
+ * El N20 sale de cuatro datos de catálogo (310 rpm, 0,1 A en vacío, 1,6 A y 1,7 kg·cm parado, todo a 6 V).
+ * La inercia no está publicada: es una estimación por la geometría del rotor.
+ */
+export const MOTORS: Record<string, { r: number; l: number; kv: number; kt: number; tc: number; j: number; note: string }> = {
+  N20: { r: 3.75, l: 0.6e-3, kv: 0.1733, kt: 0.1111, tc: 0.0111, j: 4.7e-5, note: 'Micromotor con reductora 100:1, 6 V, 310 rpm. Parado consume 1,6 A' },
+}
 const zener = (p: Part) => ZENERS[p.model ?? '5V1']
 const schottky = (p: Part) => SCHOTTKYS[p.model ?? 'SS34']
+
+/** Parte del robot que arrastra cada rueda, vista como inercia: 150 g sobre una rueda de 16 mm de radio. */
+const HALF_BOT = 0.15 * 0.016 ** 2
 
 const twoPins = { a: [-2, 0], b: [2, 0] } satisfies Spec['pins']
 const diodePins = { a: [-2, 0], k: [2, 0] } satisfies Spec['pins']
@@ -255,12 +278,16 @@ export const CATALOG: Record<Kind, Spec> = {
   },
   LDO: {
     name: 'Regulador 3,3 V', ref: 'U', pins: { i: [-3, 0], o: [3, 0], g: [0, 2] }, body: [-2, -1, 2, 1], across: ['i', 'o'],
-    models: ['ME6211'],
-    build: (_, n, emit) => {
+    models: Object.keys(LDOS),
+    build: (p, n, emit) => {
+      const m = LDOS[p.model ?? 'ME6211']
       emit({ k: 'R', n: [n('i'), n('g')], r: 1e5 }) // consumo propio del regulador
-      return emit({ k: 'LDO', n: [n('i'), n('o'), n('g')], vref: 3.3, rout: 0.1, rdrop: 0.4 })
+      return emit({ k: 'LDO', n: [n('i'), n('o'), n('g')], vref: 3.3, rout: 0.1, rdrop: m.rd, vdrop: m.vd })
     },
-    limit: (u) => (u.p > 0.5 ? `Disipa ${fmt(u.p, 'W')} y aguanta 500 mW.` : overcurrent(0.5)(u)),
+    limit: (u, p) => {
+      const m = LDOS[p.model ?? 'ME6211']
+      return u.p > m.pmax ? `Disipa ${fmt(u.p, 'W')} y aguanta ${fmt(m.pmax, 'W')}.` : overcurrent(m.iMax)(u)
+    },
   },
   SW: {
     name: 'Pulsador', ref: 'S', pins: twoPins, body: slab, across: ['a', 'b'],
@@ -270,8 +297,53 @@ export const CATALOG: Record<Kind, Spec> = {
     name: 'Motor', ref: 'M', pins: twoPins, body: slab, across: ['a', 'b'],
     build: (p, n, emit, inner) => {
       const m = inner()
-      emit({ k: 'L', n: [m, n('b')], l: p.p?.l ?? 50e-6 })
-      return emit({ k: 'R', n: [n('a'), m], r: p.value! })
+      const spin = MOTORS[p.model ?? '']
+      if (!spin) {
+        emit({ k: 'L', n: [m, n('b')], l: p.p?.l ?? 50e-6 })
+        return emit({ k: 'R', n: [n('a'), m], r: p.value! })
+      }
+      // Al girar genera una tensión proporcional a la velocidad. En ella, la inercia es un condensador
+      // y el rozamiento una corriente fija. En la pista, estos dos los sustituye el movimiento del robot.
+      const e = inner()
+      emit({ k: 'L', n: [m, e], l: spin.l })
+      emit({ k: 'C', n: [e, n('b')], c: (spin.j + HALF_BOT) / (spin.kt * spin.kv) })
+      emit({ k: 'F', n: [e, n('b')], i: spin.tc / spin.kt })
+      return emit({ k: 'R', n: [n('a'), m], r: spin.r })
+    },
+  },
+  HB: {
+    name: 'Puente en H', ref: 'U', pins: { a: [-3, -1], b: [-3, 1], v: [0, -3], g: [0, 3], p: [3, -1], q: [3, 1] },
+    body: [-2, -2, 2, 2], across: ['v', 'p'], models: Object.keys(BRIDGES),
+    // Con una entrada a 1 y la otra a 0, el motor gira hacia un lado. Con las dos a 1, frena. Con las dos a 0, queda suelto.
+    build: (p, n, emit, inner) => {
+      const m = BRIDGES[p.model ?? 'DRV8833']
+      const is = Math.exp(-m.vd / VT)
+      const [top, low] = m.vd ? [inner(), inner()] : [n('v'), n('g')]
+      if (m.vd) {
+        emit({ k: 'D', n: [n('v'), top], is, nf: 1 })
+        emit({ k: 'D', n: [low, n('g')], is, nf: 1 })
+      }
+      for (const t of ['a', 'b']) emit({ k: 'R', n: [n(t), n('g')], r: 100e3 })
+      for (const t of ['p', 'q']) {
+        emit({ k: 'D', n: [n(t), n('v')], is: 1e-9, nf: 1.2 })
+        emit({ k: 'D', n: [n('g'), n(t)], is: 1e-9, nf: 1.2 })
+      }
+      const leg = (from: number, to: number, on: string, not: string) =>
+        emit({ k: 'S', n: [from, to, n(on), n(not)], vt: 1.2, ron: m.ron })
+      leg(n('p'), low, 'b', 'g')
+      leg(n('q'), low, 'a', 'g')
+      leg(top, n('q'), 'b', 'a')
+      return leg(top, n('p'), 'a', 'b')
+    },
+    limit: (u, p) => overcurrent(BRIDGES[p.model ?? 'DRV8833'].iMax)(u),
+  },
+  FT: {
+    name: 'Sensor de línea', ref: 'Q', pins: { c: [0, -2], e: [0, 2] }, body: [-1, -1, 1, 1], across: ['c', 'e'],
+    // `value`: corriente que le arranca la luz que recibe. En la pista la pone el suelo que tiene debajo.
+    build: (p, n, emit, inner) => {
+      const m = inner()
+      emit({ k: 'SINK', n: [m, n('e')], wave: { type: 'dc', v: p.value! } })
+      return emit({ k: 'R', n: [n('c'), m], r: 1 })
     },
   },
   LOAD: {

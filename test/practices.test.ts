@@ -37,6 +37,12 @@ describe.each(PRACTICES.map((p) => [p.practice.id, p.practice] as const))('%s', 
     for (const part of p.solution.add ?? []) expect(p.tray.includes(part.kind) || part.kind === 'GND').toBe(true)
   })
 
+  it('la solución solo cambia piezas que se pueden tocar', () => {
+    // El cursor de un potenciómetro se mueve siempre; valor, modelo y programa, solo si no están bloqueados.
+    for (const [id, patch] of Object.entries(p.solution.set ?? {}))
+      if (patch.value !== undefined || patch.model || patch.knobs) expect(p.start.parts.find((x) => x.id === id)?.sealed, id).toBeFalsy()
+  })
+
   it('el examen siempre da un resultado positivo', () => {
     for (let i = 0; i < 50; i++) {
       const q = p.exam((o) => o[Math.floor(Math.random() * o.length)])

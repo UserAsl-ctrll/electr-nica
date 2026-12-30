@@ -28,6 +28,7 @@ function photoName(p: Part): string {
   if (p.kind === 'R') return p.value! < 1 ? 'SHUNT' : 'R'
   if (p.p?.film) return 'FILM'
   if (p.model === 'TVS5') return 'D'
+  if (p.model === 'LDL1117') return 'AMS1117'
   if (p.kind === 'C') return capCode(p.value!) ? 'C' : 'CE'
   return PART[p.model ?? ''] ? p.model! : p.kind
 }

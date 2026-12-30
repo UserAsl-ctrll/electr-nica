@@ -9,6 +9,9 @@ interface Props {
   from: number
   whole: boolean
   limits: number[]
+  /** Muestra señalada, si la señal va sincronizada con la pista. Tocar la gráfica la mueve. */
+  mark?: number
+  onMark?: (k: number) => void
 }
 
 function ticks(lo: number, hi: number, n: number): number[] {
@@ -23,7 +26,7 @@ function ticks(lo: number, hi: number, n: number): number[] {
 const H = 210
 const PAD = { l: 58, r: 14, t: 12, b: 26 }
 
-export function Scope({ t, y, from, whole, limits }: Props) {
+export function Scope({ t, y, from, whole, limits, mark, onMark }: Props) {
   const box = useRef<HTMLDivElement>(null)
   const [w, setW] = useState(600)
   const [hover, setHover] = useState<number | null>(null)
@@ -86,7 +89,8 @@ export function Scope({ t, y, from, whole, limits }: Props) {
   const span = t[k1] - t[k0]
   const tx = ticks(0, span, Math.max(3, Math.floor(iw / 110)))
   const ty = ticks(view.lo, view.hi, 4)
-  const kh = hover === null ? null : Math.min(k1, Math.max(k0, k0 + Math.round(((hover - PAD.l) / iw) * (k1 - k0))))
+  const sample = (x: number) => Math.min(k1, Math.max(k0, k0 + Math.round(((x - PAD.l) / iw) * (k1 - k0))))
+  const kh = hover === null ? (mark ?? null) : sample(hover)
 
   return (
     <div className="scope" ref={box}>
@@ -96,6 +100,7 @@ export function Scope({ t, y, from, whole, limits }: Props) {
         role="img"
         aria-label={`Tensión medida: mínima ${fmt(view.min, 'V')}, máxima ${fmt(view.max, 'V')}, media ${fmt(view.avg, 'V')}`}
         onPointerMove={(e) => setHover(e.clientX - e.currentTarget.getBoundingClientRect().left)}
+        onPointerDown={(e) => onMark?.(sample(e.clientX - e.currentTarget.getBoundingClientRect().left))}
         onPointerLeave={() => setHover(null)}
       >
         {ty.map((v) => (

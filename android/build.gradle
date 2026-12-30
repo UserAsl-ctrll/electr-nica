@@ -12,8 +12,8 @@ android {
         applicationId 'app.destripa'
         minSdk 26
         targetSdk 36
-        versionCode 3
-        versionName '1.1.1'
+        versionCode 4
+        versionName '1.2.0'
     }
     // La web compilada (npm run build) viaja dentro de la app.
     sourceSets.main.assets.srcDirs = ['../dist']

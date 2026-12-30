@@ -7,6 +7,7 @@ import sys
 import kit
 from kit import ALU, COPPER, EPOXY, LASER, PLASTIC, STEEL, TIN, Frame, mat, round_rect
 import parts as P
+import robot
 
 WHITE = '#f6f4f0'
 P.COLORS.append(WHITE)  # bandas en blanco: la aplicación las tiñe según el valor
@@ -86,6 +87,49 @@ def photodiode(f):
         f.tube([(s * 2.6, 0, 4), (s * 4, 0, 4), (s * 4.4, 0, 3.4), (s * 4.4, 0, 0.2)], 0.3, TIN())
 
 
+def gearmotor(f):
+    robot.gearmotor(f.at(-9, 0, 5.1, 0, (0, 90)))
+
+
+def drv8833(f):
+    b = kit.Pcb(f, 18, 16, 'morado', z=4, r=0.8, seed=5, grid=0.25, px=60)
+    P.qfn(b.at(0, 0.4), 4, ['DRV', '8833'], 4, 0.65, size=0.78)
+    for s in (-1, 1):
+        P.solder_row(b.at(s * 7.4, 0, 0, 90), 6)
+        b.at(s * 7.4, 0, -4.1, 90).box(15.2, 2.4, 2.5, PLASTIC('#17181c'), bevel=0.15)
+    P.cap(b.at(0, 5.6))
+    P.res(b.at(-2.6, -5.4), 'R20', '0603')
+    P.res(b.at(1.8, -5.4), 'R20', '0603')
+    b.finish()
+
+
+def l298n(f):
+    b = kit.Pcb(f, 43, 43, 'rojo', z=1.6, r=1, seed=9, grid=0.4, px=30, holes=[(x, y, 1.5) for x in (-18, 18) for y in (-18, 18)])
+    P.heatsink(b.at(0, 12), 23, 15, 25, 7, along='y')
+    b.box(19.6, 4.5, 11, EPOXY(), y=1.4, z=4, bevel=0.2)
+    b.text('L298N', 2.6, LASER(), 0, -0.86, 10, axis='y')
+    for i in range(15):
+        b.box(0.6, 0.5, 4.4, TIN(), (i - 7) * 1.27, 1.4 - (2.4 if i % 2 else 0), 0, bevel=0.08)
+    for s in (-1, 1):
+        g = b.at(s * 17.8, 2, 0, 90)
+        g.box(10, 7.6, 10, mat('#2a6fc4', 0, 0.42), bevel=0.3)
+        for k in (-1, 1):
+            g.cyl(1.9, 0.5, STEEL(), k * 2.5, 0, 9.7)
+        P.elco(b.at(s * 9, -7.6), 4, 9, label='220µF 35V')
+    P.header(b.at(4, -18.4), 6)
+    P.sot223(b.at(-9, -17, 0, 90), ['78M05', 'CT'])
+    b.finish()
+
+
+def reflective(f):
+    """Sensor de línea CNY70: LED infrarrojo y fototransistor en la misma cara."""
+    f.box(7, 7, 6, mat('#20222a', 0, 0.35, coat=0.2), z=4, bevel=0.3)
+    for s, c in ((-1, '#8fb4ff'), (1, '#17141c')):
+        f.lathe([(0, 11), (1, 10.7), (1.6, 10), (0, 10)], mat(c, 0, 0.06, coat=1, glass=0.3 if s < 0 else 0), s * 1.7, 0, smooth=80)
+        for y in (-1, 1):
+            f.tube([(s * 1.4, y * 2.5, 4.4), (s * 1.4, y * 2.5, 0)], 0.27, TIN())
+
+
 def on_board(draw, w=9, h=7, mask='verde'):
     """Las piezas de montaje superficial se enseñan soldadas, con su placa como referencia de tamaño."""
     def build(f):
@@ -116,6 +160,11 @@ ITEMS = {  # nombre: (dibujo, centro, distancia, elevación, acimut)
     'OA': (op_amp, (0, 0, 2.6), 46, 40, -28),
     'LDO': (on_board(lambda f: P.sot223(f, ['LD1117', '3V3']), 11, 11), (0, 0, 1.6), 46, 48, -26),
     'SW': (lambda f: P.button(f), (0, 0, 2.2), 38, 40, -28),
+    'AMS1117': (on_board(lambda f: P.sot223(f, ['AMS1117', '3.3']), 11, 11), (0, 0, 1.6), 46, 48, -26),
+    'DRV8833': (drv8833, (0, 0, 3), 66, 46, -26),
+    'L298N': (l298n, (0, 0, 9), 178, 38, -26),
+    'FT': (reflective, (0, 0, 5), 52, 40, -28),
+    'N20': (gearmotor, (0, 0, 5), 112, 38, -28),
     'MOTOR': (dc_motor, (3, 0, 6), 150, 32, -28),
 }
 

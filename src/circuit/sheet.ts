@@ -1,5 +1,5 @@
 /** Hoja de montaje: la lista de compra, las conexiones y las medidas que deben salir en la mesa. */
-import { CATALOG, isBox, LEDS, MOSFETS, PMOSFETS, SCHOTTKYS, ZENERS } from './catalog'
+import { BRIDGES, CATALOG, isBox, LDOS, LEDS, MOSFETS, MOTORS, PMOSFETS, SCHOTTKYS, ZENERS } from './catalog'
 import { capCode, colorBands, fmt } from './format'
 import { compile, unitOf, type Report } from './run'
 import type { Circuit, Part } from './types'
@@ -16,6 +16,8 @@ const PIN_NAMES: Partial<Record<Part['kind'], Record<string, string>>> = {
   ZENER: { a: 'ánodo', k: 'cátodo (raya)' },
   OA: { p: 'entrada +', n: 'entrada −', o: 'salida' },
   LDO: { i: 'entrada', o: 'salida', g: 'masa' },
+  HB: { a: 'entrada 1', b: 'entrada 2', v: 'alimentación', g: 'masa', p: 'salida 1', q: 'salida 2' },
+  FT: { c: 'colector', e: 'emisor' },
 }
 
 /** Nombre legible de un terminal: "R1 pata 2", "Q1 drenador", "GPIO 2". */
@@ -29,6 +31,7 @@ export const partTitle = (p: Part) => p.label ?? p.id
 
 export function partValue(p: Part): string {
   const spec = CATALOG[p.kind]
+  if (p.p?.hidden) return ''
   if (spec.unit && p.value !== undefined) return fmt(p.value, spec.unit)
   return p.model ?? ''
 }
@@ -68,7 +71,10 @@ function note(p: Part): string {
     case 'ZENER': return ZENERS[p.model ?? '5V1'].note
     case 'POT': return 'Logarítmico (letra A) si es para volumen'
     case 'OA': return `Rail a rail, alimentado a ${fmt(p.p?.vdd ?? 3.3, 'V')} (por ejemplo MCP6002)`
-    case 'LDO': return '3,3 V fijos, 500 mA, baja caída'
+    case 'LDO': return LDOS[p.model ?? 'ME6211'].note
+    case 'HB': return BRIDGES[p.model ?? 'DRV8833'].note
+    case 'FT': return 'Fototransistor infrarrojo con su LED, como el CNY70'
+    case 'MOTOR': return MOTORS[p.model ?? '']?.note ?? 'Ya está en el aparato'
     default: return 'Ya está en el aparato'
   }
 }
@@ -78,7 +84,7 @@ export function sheet(circuit: Circuit, report: Report) {
   for (const p of circuit.parts) {
     if (p.kind === 'GND' || p.kind === 'RAIL' || isBox(p.kind)) continue
     const about = p.kind === 'C' && !capCode(p.value!) ? bigCap(p, report.runs) : { part: p, note: note(p) }
-    const line: BomLine = { ...about, refs: [p.id], name: p.label ?? CATALOG[p.kind].name, value: partValue(p) }
+    const line: BomLine = { ...about, refs: [p.id], name: p.kind === 'MOTOR' && p.label ? `Motor (${p.label.toLowerCase()})` : p.label ?? CATALOG[p.kind].name, value: partValue(p) }
     const key = `${line.name}|${line.value}|${line.note}`
     const same = bom.get(key)
     if (same) same.refs.push(p.id)

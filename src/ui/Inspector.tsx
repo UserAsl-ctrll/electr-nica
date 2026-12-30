@@ -5,6 +5,7 @@ import { capCode, colorBands, fmt, nearest, parseValue } from '../circuit/format
 import type { Run } from '../circuit/run'
 import { partTitle } from '../circuit/sheet'
 import type { Part } from '../circuit/types'
+import { knobText, programOf } from '../robot/brain'
 import type { Selection } from './Board'
 import { hasPhoto, PartPhoto } from './photos'
 import type { Bench } from './useBench'
@@ -76,6 +77,21 @@ function ValueField({ part, bench }: { part: Part; bench: Bench }) {
   )
 }
 
+/** Ajustes del programa. Con el robot en marcha, la carrera se vuelve a calcular al moverlos. */
+function Knobs({ part, bench }: { part: Part; bench: Bench }) {
+  const { knobs } = programOf('linea')
+  return Object.entries(part.knobs!).map(([id, v]) => {
+    const k = knobs[id]
+    return part.sealed ? <p key={id}>{k.label}: <b>{knobText(k, v)}</b></p> : (
+      <div className="field" key={id}>
+        <label htmlFor={`mando-${id}`}>{k.label}: {knobText(k, v)}</label>
+        <input id={`mando-${id}`} type="range" min={k.min} max={k.max} step={k.step} value={v}
+          onChange={(e) => bench.set(part.id, { knobs: { ...part.knobs, [id]: Number(e.target.value) } })} />
+      </div>
+    )
+  })
+}
+
 export function Inspector({ selection, bench, run, onSelect }: { selection: Selection; bench: Bench; run?: Run; onSelect: (s: Selection) => void }) {
   if (selection && 'wire' in selection && bench.circuit.wires[selection.wire])
     return (
@@ -117,6 +133,7 @@ export function Inspector({ selection, bench, run, onSelect }: { selection: Sele
           <input id="ciclo" type="range" min={5} max={95} value={Math.round(part.duty * 100)} onChange={(e) => bench.set(part.id, { duty: Number(e.target.value) / 100 })} />
         </div>
       )}
+      {part.knobs && <Knobs part={part} bench={bench} />}
       {spec.models && spec.models.length > 1 && !part.sealed && (
         <div className="field">
           <label htmlFor="modelo">Modelo</label>

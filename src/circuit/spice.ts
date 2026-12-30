@@ -1,5 +1,5 @@
 /** Exporta la placa como lista de conexiones SPICE, lista para abrir en LTspice o ngspice. */
-import { OA_ROUT } from '../engine/solve'
+import { DRY, OA_ROUT, SWITCH_WIDTH } from '../engine/solve'
 import type { Device, Wave } from '../engine/types'
 import { applyScenario, compile } from './run'
 import type { Circuit, Scenario, Timing } from './types'
@@ -25,8 +25,13 @@ function line(d: Device, j: string, timing?: Timing): string[] {
     case 'I': return [`I_${j} ${n} ${wave(d.wave, timing)}`]
     case 'SINK': return [
       `VS_${j} s_${j} 0 ${wave(d.wave, timing)}`,
-      `B_${j} ${n} I=V(s_${j})*min(1,max(0,V(${d.n[0]},${d.n[1]})/0.5))`,
+      `B_${j} ${n} I=V(s_${j})*min(1,V(${d.n[0]},${d.n[1]})/0.5)`,
     ]
+    case 'F': return [`B_${j} ${n} I=${d.i}*min(1,max(-1,V(${d.n[0]},${d.n[1]})/${DRY}))`]
+    case 'S': {
+      const [p, m, h, l] = d.n
+      return [`B_${j} ${p} ${m} I=V(${p},${m})*(1e-9+${1 / d.ron}/(1+exp(-min(200,max(-200,(V(${h},${l})-${d.vt})/${SWITCH_WIDTH})))))`]
+    }
     case 'D': return [`D_${j} ${n} DM_${j}`, `.model DM_${j} D(IS=${d.is} N=${d.nf})`]
     case 'M': return [
       `M_${j} ${n} ${d.n[2]} MM_${j} W=1 L=1`,
@@ -41,7 +46,7 @@ function line(d: Device, j: string, timing?: Timing): string[] {
     }
     case 'LDO': {
       const [i, o, g] = d.n
-      return [`B_${j} ${i} ${o} I=max(0,min((${d.vref}-V(${o},${g}))/${d.rout},V(${i},${o})/${d.rdrop}))`]
+      return [`B_${j} ${i} ${o} I=max(0,min((${d.vref}-V(${o},${g}))/${d.rout},(V(${i},${o})-${d.vdrop ?? 0})/${d.rdrop}))`]
     }
   }
 }

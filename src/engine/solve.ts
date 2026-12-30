@@ -3,7 +3,7 @@
  * Continua y transitorio (Gear de orden 2: no inventa oscilaciones al
  * conmutar y apenas amortigua las reales; el primer paso y los pasos partidos usan Euler implícito).
  */
-import type { Device, Solution, Transient, Wave } from './types'
+import type { BeforeStep, Device, Solution, Transient, Wave } from './types'
 
 export const VT = 0.025852 // kT/q a 27 °C, la misma temperatura que usa SPICE
 const GMIN = 1e-12
@@ -109,18 +109,29 @@ const fet = (vgs: number, vds: number, d: Extract<Device, { k: 'M' }>): [number,
 
 function ldoCurrent(vin: number, vout: number, vg: number, d: Extract<Device, { k: 'LDO' }>) {
   const reg = (d.vref - (vout - vg)) / d.rout
-  const drop = (vin - vout) / d.rdrop
+  const drop = (vin - vout - (d.vdrop ?? 0)) / d.rdrop
   if (Math.min(reg, drop) <= 0) return { i: 0, gin: 1e-9, gout: -1e-9, gg: 0 }
   if (reg < drop) return { i: reg, gin: 0, gout: -1 / d.rout, gg: 1 / d.rout }
   return { i: drop, gin: 1 / d.rdrop, gout: -1 / d.rdrop, gg: 0 }
 }
 
 /** Fracción de corriente que toma una carga según su tensión: nada a 0 V, toda desde 0,5 V. */
-const sinkFactor = (v: number) => Math.min(1, Math.max(0, v / 0.5))
+const sinkFactor = (v: number) => Math.min(1, v / 0.5)
+
+/** Tensión a partir de la cual el rozamiento seco ya frena con toda su fuerza. */
+export const DRY = 0.03
+const dryFactor = (v: number) => Math.min(1, Math.max(-1, v / DRY))
+
+/** Margen de tensión en el que un interruptor pasa de abierto a cerrado. */
+export const SWITCH_WIDTH = 0.05
+function switchG(vc: number, d: Extract<Device, { k: 'S' }>): [g: number, slope: number] {
+  const s = 1 / (1 + Math.exp(-Math.min(200, Math.max(-200, (vc - d.vt) / SWITCH_WIDTH))))
+  return [1e-9 + s / d.ron, (s * (1 - s)) / SWITCH_WIDTH / d.ron]
+}
 
 const hasBranch = (d: Device) => d.k === 'V' || d.k === 'L' || d.k === 'OA'
 
-export function solve(devices: Device[], nodes: number, tran?: Transient): Solution {
+export function solve(devices: Device[], nodes: number, tran?: Transient, before?: BeforeStep): Solution {
   // Incógnitas: tensiones de los nodos 1..nodes-1 y corrientes de las ramas V, L y OA.
   const nv = nodes - 1
   const branch = new Int32Array(devices.length).fill(-1)
@@ -209,8 +220,27 @@ export function solve(devices: Device[], nodes: number, tran?: Transient): Solut
         case 'SINK': {
           const i = value(d.wave)
           const v = at(x, d.n[0]) - at(x, d.n[1])
-          if (v > 0 && v < 0.5) conductance(d.n[0], d.n[1], i / 0.5)
-          else current(d.n[0], d.n[1], i * sinkFactor(v))
+          if (v < 0.5) conductance(d.n[0], d.n[1], i / 0.5)
+          else current(d.n[0], d.n[1], i)
+          break
+        }
+        case 'F': {
+          const v = at(x, d.n[0]) - at(x, d.n[1])
+          if (Math.abs(v) < DRY) conductance(d.n[0], d.n[1], d.i / DRY)
+          else current(d.n[0], d.n[1], d.i * dryFactor(v))
+          break
+        }
+        case 'S': {
+          const [P, N, H, L] = d.n
+          const v = at(x, P) - at(x, N)
+          const vc = at(x, H) - at(x, L)
+          const [g, slope] = switchG(vc, d)
+          conductance(P, N, g)
+          add(P, H, v * slope)
+          add(P, L, -v * slope)
+          add(N, H, -v * slope)
+          add(N, L, v * slope)
+          current(P, N, -v * slope * vc)
           break
         }
         case 'D': {
@@ -329,45 +359,7 @@ export function solve(devices: Device[], nodes: number, tran?: Transient): Solut
 
   const frames: Float64Array[] = []
   let ok = true
-  let t: Float64Array
-
-  if (!tran) {
-    const r = rest(0, 'op')
-    frames.push(r.x)
-    ok = r.ok
-    t = new Float64Array(1)
-  } else {
-    const dt = tran.stop / tran.steps
-    t = new Float64Array(tran.steps + 1)
-    let x: Float64Array
-    if (tran.init === 'zero') x = new Float64Array(size)
-    else {
-      const r = rest(0, tran.init)
-      x = r.x
-      ok = r.ok
-    }
-    frames.push(x)
-
-    /** Avanza un paso; si no converge lo parte por la mitad. */
-    const advance = (from: Float64Array, t0: number, h: number, depth: number, prev2?: Float64Array): Float64Array | null => {
-      const next = from.slice()
-      if (newton(next, { t: t0 + h, dt: h, prev: from, prev2, gain: 1 })) return next
-      if (depth === 0) return null
-      const mid = advance(from, t0, h / 2, depth - 1)
-      return mid && advance(mid, t0 + h / 2, h / 2, depth - 1)
-    }
-    for (let k = 1; k <= tran.steps; k++) {
-      const next = advance(x, (k - 1) * dt, dt, 8, k > 1 ? frames[k - 2] : undefined)
-      if (!next) {
-        ok = false
-        frames.push(x)
-      } else {
-        frames.push(next)
-        x = next
-      }
-      t[k] = k * dt
-    }
-  }
+  const t = new Float64Array(tran ? tran.steps + 1 : 1)
 
   const v = (n: number, k: number) => (n === 0 ? 0 : frames[k][n - 1])
 
@@ -393,6 +385,10 @@ export function solve(devices: Device[], nodes: number, tran?: Transient): Solut
         return waveAt(d.wave, t[k])
       case 'SINK':
         return waveAt(d.wave, t[k]) * sinkFactor(vd)
+      case 'F':
+        return d.i * dryFactor(vd)
+      case 'S':
+        return vd * switchG(at(x, d.n[2]) - at(x, d.n[3]), d)[0]
       case 'D':
         return junction(vd, d.is, d.nf * VT)[0]
       case 'M':
@@ -406,6 +402,43 @@ export function solve(devices: Device[], nodes: number, tran?: Transient): Solut
       }
       case 'LDO':
         return ldoCurrent(at(x, d.n[0]), at(x, d.n[1]), at(x, d.n[2]), d).i
+    }
+  }
+
+  if (!tran) {
+    const r = rest(0, 'op')
+    frames.push(r.x)
+    ok = r.ok
+  } else {
+    const dt = tran.stop / tran.steps
+    let x: Float64Array
+    if (tran.init === 'zero') x = new Float64Array(size)
+    else {
+      const r = rest(0, tran.init)
+      x = r.x
+      ok = r.ok
+    }
+    frames.push(x)
+
+    /** Avanza un paso; si no converge lo parte por la mitad. */
+    const advance = (from: Float64Array, t0: number, h: number, depth: number, prev2?: Float64Array): Float64Array | null => {
+      const next = from.slice()
+      if (newton(next, { t: t0 + h, dt: h, prev: from, prev2, gain: 1 })) return next
+      if (depth === 0) return null
+      const mid = advance(from, t0, h / 2, depth - 1)
+      return mid && advance(mid, t0 + h / 2, h / 2, depth - 1)
+    }
+    for (let k = 1; k <= tran.steps; k++) {
+      t[k] = k * dt
+      before?.(k, v, i)
+      const next = advance(x, (k - 1) * dt, dt, 8, k > 1 ? frames[k - 2] : undefined)
+      if (!next) {
+        ok = false
+        frames.push(x)
+      } else {
+        frames.push(next)
+        x = next
+      }
     }
   }
 

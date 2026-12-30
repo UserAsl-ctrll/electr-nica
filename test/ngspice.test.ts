@@ -21,7 +21,8 @@ describe.skipIf(!installed)('igual que ngspice', () => {
     ]),
   )
   it.for(cases)('$name', ({ p, s, circuit }, ctx) => {
-    const { timing } = p.bench
+    // Los robots se comparan en el banco, arrancando desde parado: la pista no existe para ngspice.
+    const timing = p.bench.ride ? { ...p.bench.timing!, init: 'zero' as const, from: 0.005 } : p.bench.timing
     const probe = compile(circuit).node[p.probe]
     const dir = mkdtempSync(join(tmpdir(), 'spice-'))
     const out = join(dir, 'out.txt')

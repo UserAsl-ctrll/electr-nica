@@ -13,7 +13,9 @@ import { Inspector } from './Inspector'
 import { macroPhoto, PartPhoto } from './photos'
 import { Scope } from './Scope'
 import { Sub } from './Text'
+import { Player, Track } from './Track'
 import { fresh, useBench } from './useBench'
+import { usePlayback } from './usePlayback'
 
 function range(c: Check): string {
   const u = unitOf(c)
@@ -50,7 +52,7 @@ function Goals({ practice, report }: { practice: Data; report: Report | null }) 
 export function Practice({ practice, device }: { practice: Data; device: DeviceInfo }) {
   const bench = useBench(practice)
   const entry = useProgress()[practice.id]
-  const { timing, scenarios, checks } = practice.bench
+  const { timing, scenarios, checks, ride } = practice.bench
   const [selection, setSelection] = useState<Selection>(null)
   const [scene, setScene] = useState(0)
   const [hints, setHints] = useState(0)
@@ -59,8 +61,11 @@ export function Practice({ practice, device }: { practice: Data; device: DeviceI
   const [tip, setTip] = useState<'red' | 'black'>('red')
   const [whole, setWhole] = useState(checks.some((c) => c.stat === 'cross'))
 
+  const [view, setView] = useState<'banco' | 'pista'>('banco')
+
   const { report, circuit } = bench
   const run = report?.runs[scene]
+  const play = usePlayback(run, !!ride)
   const has = (pin: Pin | null) => !!pin && run?.node[pin] !== undefined
   const redPin = has(red) ? red : practice.probe
   const blackPin = has(black) ? black : null
@@ -78,6 +83,12 @@ export function Practice({ practice, device }: { practice: Data; device: DeviceI
   const unstable = report?.runs.some((r) => !r.ok)
   const at = device.practices.indexOf(practice)
   const next = device.practices[at + 1]
+  const power = () => {
+    bench.power()
+    if (!ride || bench.on) return
+    setView('pista')
+    play.start()
+  }
   const nameOf = (pin: Pin) => {
     const [id, t] = pin.split('.')
     const p = circuit.parts.find((q) => q.id === id)
@@ -109,17 +120,25 @@ export function Practice({ practice, device }: { practice: Data; device: DeviceI
             <button type="button" onClick={() => { bench.reset(); setSelection(null) }}>Empezar de cero</button>
           </div>
         </div>
-        <div className="table">
-          <Board circuit={circuit} bench={bench} run={run} selection={selection} onSelect={setSelection}
+        {ride && (
+          <div className="views" role="group" aria-label="Qué se ve">
+            <button type="button" aria-pressed={view === 'banco'} onClick={() => setView('banco')}>Banco</button>
+            <button type="button" aria-pressed={view === 'pista'} onClick={() => setView('pista')}>Pista</button>
+          </div>
+        )}
+        {ride && view === 'pista' && <Track course={ride.course} run={run} play={play} />}
+        {(!ride || view === 'banco') && <div className="table">
+          <Board circuit={circuit} bench={bench} run={run} at={ride ? play.k : undefined} selection={selection} onSelect={setSelection}
             probes={{ red: redPin, black: blackPin }}
             onProbe={(p) => {
               if (tip === 'red') setRed(p)
               else setBlack(circuit.parts.some((q) => q.kind === 'GND' && p.startsWith(`${q.id}.`)) ? null : p)
             }} />
-        </div>
+        </div>}
+        {run?.trip && <Player run={run} play={play} />}
         <div className="panel">
           <div className="control">
-            <button type="button" className={`power${bench.on ? ' on' : ''}`} aria-pressed={bench.on} onClick={bench.power}>
+            <button type="button" className={`power${bench.on ? ' on' : ''}`} aria-pressed={bench.on} onClick={power}>
               <i aria-hidden="true" />{bench.on ? 'Apagar' : 'Encender'}
             </button>
             {scenarios.length > 1 && (
@@ -128,7 +147,7 @@ export function Practice({ practice, device }: { practice: Data; device: DeviceI
                 {scenarios.map((s, i) => {
                   const bad = report && (report.results.some((r) => r.scenario === s.name && !r.ok) || Object.keys(report.runs[i].faults).length > 0)
                   return (
-                    <button key={s.name} type="button" aria-pressed={scene === i} onClick={() => setScene(i)}>
+                    <button key={s.name} type="button" aria-pressed={scene === i} onClick={() => { setScene(i); play.start() }}>
                       {report && <span className={bad ? 'ko' : 'ok'} aria-label={bad ? 'No cumple' : 'Cumple'}>{bad ? '✕' : '✓'}</span>} {s.name}
                     </button>
                   )
@@ -145,14 +164,14 @@ export function Practice({ practice, device }: { practice: Data; device: DeviceI
                 <button type="button" aria-pressed={tip === 'red'} onClick={() => setTip('red')}>Punta roja: {nameOf(redPin)}</button>
                 <button type="button" aria-pressed={tip === 'black'} onClick={() => setTip('black')}>Punta negra: {blackPin ? nameOf(blackPin) : 'masa'}</button>
               </div>
-              {timing && (
+              {timing && !ride && (
                 <div className="segment" role="group" aria-label="Tramo que se ve">
                   <button type="button" aria-pressed={whole} onClick={() => setWhole(true)}>Desde el arranque</button>
                   <button type="button" aria-pressed={!whole} onClick={() => setWhole(false)}>Detalle</button>
                 </div>
               )}
             </div>
-            {timing ? <Scope t={run.t} y={y} from={run.from} whole={whole} limits={limits} /> : <p className="digits">{fmt(y(0), 'V', 4)}</p>}
+            {timing ? <Scope t={run.t} y={y} from={run.from} whole={whole || !!ride} limits={limits} mark={ride && play.k} onMark={ride && ((k) => play.go(run.t[k]))} /> : <p className="digits">{fmt(y(0), 'V', 4)}</p>}
           </div>
         )}
       </section>

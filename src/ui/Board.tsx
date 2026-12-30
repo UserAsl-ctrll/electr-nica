@@ -19,6 +19,7 @@ function heat(v: number, max: number): string {
 }
 
 function sub(p: Part): string {
+  if (p.knobs) return `Kp ${p.knobs.kp}, Kd ${p.knobs.kd}`
   if (p.kind === 'MIC') return 'Señal'
   if (p.p?.hiz) return 'Sin configurar'
   if (p.duty !== undefined) return `Ciclo ${Math.round(p.duty * 100)} %`
@@ -29,7 +30,7 @@ function sub(p: Part): string {
 }
 
 /** Hueco entre el símbolo vertical y su rótulo. */
-const CLEAR: Partial<Record<Part['kind'], number>> = { LED: 38, PD: 38, SW: 34, MOTOR: 28 }
+const CLEAR: Partial<Record<Part['kind'], number>> = { LED: 38, PD: 38, SW: 34, MOTOR: 28, LOAD: 28 }
 
 const line = (pts: Point[]) => `M${pts.map(([x, y]) => `${x * G} ${y * G}`).join('L')}`
 
@@ -64,12 +65,16 @@ function PartView({ part, run }: { part: Part; run?: Run }) {
   const three = ['NMOS', 'PMOS', 'NPN', 'PNP'].includes(part.kind)
   const pot = part.kind === 'POT' && !(part.rot ?? 0)
   const big = part.kind === 'OA' || part.kind === 'LDO'
+  const bridge = part.kind === 'HB'
+  const eye = part.kind === 'FT' && !(part.rot ?? 0)
   const value = partValue(part)
   const [tx, ty, anchor] = three ? [(part.x + 2) * G - 6, part.y * G - [2, 18, 2, -14][part.rot ?? 0], 'start'] as const
+    : bridge ? [part.x * G, part.y * G - (value ? 4 : -6), 'middle'] as const
+    : eye ? [part.x * G + 20, part.y * G - 2, 'start'] as const
     : pot ? [part.x * G - 18, part.y * G - 2, 'end'] as const
     : big ? [part.x * G, y0 * G - (value ? 24 : 8), 'middle'] as const
     : upright ? [part.x * G + (CLEAR[part.kind] ?? 24), part.y * G - 2, 'start'] as const
-    : [part.x * G, part.y * G - (value ? 44 : 28), 'middle'] as const
+    : [part.x * G, part.y * G - (value ? 44 : part.kind === 'LOAD' ? 21 : 28), 'middle'] as const
   const inner = innerText(part)
   return (
     <>
@@ -94,13 +99,15 @@ interface Props {
   /** Sin banco, la placa es solo un dibujo (hoja de montaje). */
   bench?: Bench
   run?: Run
+  /** Instante que se enseña; sin él, el valor medio. */
+  at?: number
   selection?: Selection
   onSelect?: (s: Selection) => void
   probes?: { red: Pin; black: Pin | null }
   onProbe?: (pin: Pin) => void
 }
 
-export function Board({ circuit, bench, run, selection, onSelect, probes, onProbe }: Props) {
+export function Board({ circuit, bench, run, at, selection, onSelect, probes, onProbe }: Props) {
   const svg = useRef<SVGSVGElement>(null)
   const routes = useMemo(() => route(circuit), [circuit])
   const [from, setFrom] = useState<Pin | null>(null)
@@ -116,6 +123,7 @@ export function Board({ circuit, bench, run, selection, onSelect, probes, onProb
   }
   const avg = (pin: Pin) => {
     if (!run || run.node[pin] === undefined) return 0
+    if (at !== undefined) return run.signal({ v: pin }, at)
     let s = 0
     const step = Math.max(1, Math.floor((run.t.length - run.from) / 200))
     let n = 0

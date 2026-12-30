@@ -6,6 +6,8 @@ const sealed = (kind: Kind) => (id: string, x: number, y: number, more: Partial<
   id, kind, x, y, fixed: true, sealed: true, ...more,
 })
 
+export const DOWN = { rot: 1 } // primer terminal arriba, segundo abajo
+
 export const R = make('R')
 export const C = make('C')
 export const L = make('L')
@@ -25,6 +27,10 @@ export const pot = sealed('POT')
 export const opamp = sealed('OA')
 export const button = sealed('SW')
 export const motor = sealed('MOTOR')
+/** Motorreductor que gira y empuja al robot. */
+export const wheel = (id: string, x: number, y: number, more: Partial<Part> = {}) => motor(id, x, y, { ...DOWN, model: 'N20', ...more })
+export const bridge = sealed('HB')
+export const eye = sealed('FT')
 export const load = sealed('LOAD')
 export const rail = sealed('RAIL')
 export const pin = sealed('PIN')
@@ -34,5 +40,3 @@ export const mic = sealed('MIC')
 export const returnCurrent = sealed('ISRC')
 export const trace = sealed('LINE')
 export const ground = sealed('GND')
-
-export const DOWN = { rot: 1 } // primer terminal arriba, segundo abajo
