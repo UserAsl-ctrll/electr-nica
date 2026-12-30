@@ -1,13 +1,19 @@
-import { useEffect, useSyncExternalStore } from 'react'
+import { useEffect, useMemo, useSyncExternalStore } from 'react'
 import logo from '../assets/logo.svg'
+import { findLesson, LESSONS, lessonKey } from '../lessons'
 import { DEVICES, findPractice, PRACTICES } from '../practices'
-import { isDue, useProgress } from '../progress/store'
+import { isDue, useProgress, type Entry } from '../progress/store'
+import { briefOf, taskOf } from '../projects'
 import { Home } from './Home'
+import { Learn } from './Learn'
+import { Lesson } from './Lesson'
 import { Notebook } from './Notebook'
+import { macroPhoto } from './photos'
 import { Practice } from './Practice'
+import { Project, Projects } from './Projects'
 import { Sheet } from './Sheet'
 
-/** Direcciones: #aparato, #practica, #hoja-practica y #cuaderno. */
+/** Direcciones: #aprende, #tema-x, #aparato, #practica, #proyectos, #proyecto-x, #hoja-(practica o proyecto) y #cuaderno. */
 const useHash = () =>
   useSyncExternalStore(
     (f) => {
@@ -17,29 +23,60 @@ const useHash = () =>
     () => window.location.hash.slice(1),
   )
 
+type Tab = 'aprende' | 'repara' | 'proyectos' | 'cuaderno'
+const tabOf = (hash: string): Tab => {
+  const id = hash.replace(/^hoja-/, '')
+  if (id === 'cuaderno') return 'cuaderno'
+  if (id.startsWith('proyecto')) return 'proyectos'
+  return findPractice(id) || DEVICES.some((d) => d.id === id) ? 'repara' : 'aprende'
+}
+
+function ProjectSheet({ id, entry }: { id: string; entry: Entry }) {
+  const project = entry.project!
+  const brief = briefOf(project)
+  const task = useMemo(() => taskOf(id, project), [id, project])
+  return <Sheet task={task} title={project.name} lead={brief.about} real={brief.real} tone={{ 'data-stage': 'proyectos' }} />
+}
+
 function View({ hash }: { hash: string }) {
+  const progress = useProgress()
   if (hash === 'cuaderno') return <Notebook />
+  if (hash === 'proyectos') return <Projects />
   const isSheet = hash.startsWith('hoja-')
-  const found = findPractice(isSheet ? hash.slice(5) : hash)
-  if (found) return isSheet ? <Sheet key={hash} {...found} /> : <Practice key={hash} {...found} />
-  const device = DEVICES.find((d) => d.id === hash) ?? DEVICES[0]
-  return <Home key={device.id} device={device} />
+  const id = isSheet ? hash.slice(5) : hash
+  const entry = progress[id]
+  if (entry?.project) return isSheet ? <ProjectSheet key={hash} id={id} entry={entry} /> : <Project key={hash} id={id} entry={entry} />
+  if (id.startsWith('proyecto-')) return <Projects />
+  const theme = findLesson(hash)
+  if (theme) return <Lesson key={hash} {...theme} />
+  const found = findPractice(id)
+  if (found) {
+    const { practice: p, device } = found
+    return isSheet ? <Sheet key={hash} task={p} title={p.piece} lead={`${p.skill}. ${device.name}.`} photo={macroPhoto(p.id)} real={p.real} tone={{ 'data-device': device.id }} /> : <Practice key={hash} {...found} />
+  }
+  const device = DEVICES.find((d) => d.id === hash)
+  return device ? <Home key={device.id} device={device} /> : <Learn />
 }
 
 export function App() {
   const hash = useHash()
   const progress = useProgress()
-  const due = PRACTICES.filter(({ practice }) => isDue(progress[practice.id])).length
+  const due = [...PRACTICES.map((p) => p.practice.id), ...LESSONS.map((l) => lessonKey(l.id))].filter((id) => isDue(progress[id])).length
+  const tab = tabOf(hash)
   useEffect(() => {
     window.scrollTo(0, 0)
   }, [hash])
+  const link = (id: Tab, to: string, name: string) => <a href={`#${to}`} aria-current={tab === id ? 'page' : undefined}>{name}{id === 'cuaderno' && due > 0 && <span aria-label={`${due} repasos`}>{due}</span>}</a>
   return (
     <>
       <header className="top">
-        <a href={`#${DEVICES[0].id}`} className="brand"><img src={logo} alt="" width={36} height={36} />Destripa</a>
-        <a href="#cuaderno" className="book" aria-current={hash === 'cuaderno' ? 'page' : undefined}>
-          Cuaderno{due > 0 && <span>{due} {due === 1 ? 'repaso' : 'repasos'}</span>}
-        </a>
+        <a href="#aprende" className="brand" aria-label="Destripa"><img src={logo} alt="" width={36} height={36} /><b>Destripa</b></a>
+        <nav aria-label="Secciones">
+          {link('aprende', 'aprende', 'Aprende')}
+          {link('repara', DEVICES[0].id, 'Repara')}
+          {link('proyectos', 'proyectos', 'Proyectos')}
+          {link('cuaderno', 'cuaderno', 'Cuaderno')}
+        </nav>
       </header>
       <View hash={hash} />
     </>

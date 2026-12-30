@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { LESSONS, lessonKey, STAGES } from '../lessons'
 import { DEVICES, PRACTICES } from '../practices'
 import { isDue, statusOf, useProgress } from '../progress/store'
 import { Exam } from './Exam'
@@ -11,26 +12,38 @@ export function Notebook() {
   const solved = PRACTICES.filter(({ practice: p }) => progress[p.id]?.solved).length
   const known = PRACTICES.filter(({ practice: p }) => statusOf(progress[p.id]) === 'dominado').length
   // Los repasos que tocaban al abrir la página no desaparecen al contestarlos.
-  const [due] = useState(() => PRACTICES.filter(({ practice: p }) => isDue(progress[p.id])))
+  const [due] = useState(() =>
+    [...LESSONS.map((l) => ({ id: lessonKey(l.id), name: l.title, exam: l.exam })), ...PRACTICES.map(({ practice: p }) => ({ id: p.id, name: p.skill, exam: p.exam }))].filter((p) => isDue(progress[p.id])),
+  )
+  const learned = (id: string) => (progress[lessonKey(id)]?.exam?.level ?? 0) > 0
 
   return (
     <main className="page">
       <h1>Cuaderno</h1>
       <p className="lead">
         {solved === 0
-          ? 'Aquí verás lo que ya sabes hacer. Repara tu primer circuito y vuelve.'
+          ? 'Aquí verás lo que ya sabes hacer y lo que toca repasar.'
           : `Has reparado ${solved} de ${PRACTICES.length} circuitos y sabes calcular ${known} sin ayuda del simulador.`}
       </p>
       {due.length > 0 && (
         <section>
           <h2>Repasos de hoy</h2>
           <div className="reviews">
-            {due.map(({ practice: p }) => (
-              <article key={p.id}><h3>{p.skill}</h3><Exam practice={p} /></article>
+            {due.map((p) => (
+              <article key={p.id}><h3>{p.name}</h3><Exam practice={p} /></article>
             ))}
           </div>
         </section>
       )}
+      <section className="ledger">
+        <h2><a href="#aprende">Temas aprendidos: {LESSONS.filter((l) => learned(l.id)).length} de {LESSONS.length}</a></h2>
+        {STAGES.map((s) => (
+          <p key={s.id} className="themes">
+            <b>{s.title}</b>
+            {s.lessons.map((l) => <a key={l.id} href={`#${lessonKey(l.id)}`} className={learned(l.id) ? 'lit' : ''}>{learned(l.id) && '✓ '}{l.title}</a>)}
+          </p>
+        ))}
+      </section>
       {DEVICES.map((d) => (
         <section key={d.id} data-device={d.id} className="ledger">
           <h2><a href={`#${d.id}`}>{d.name}</a></h2>

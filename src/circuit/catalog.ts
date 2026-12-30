@@ -32,7 +32,7 @@ export interface Spec {
   body: [number, number, number, number]
   /** Terminales entre los que se mide la tensión de la pieza. */
   across: [string, string | null]
-  unit?: 'Ω' | 'F' | 'H'
+  unit?: 'Ω' | 'F' | 'H' | 'V' | 'A'
   values?: number[]
   start?: number
   models?: string[]
@@ -216,6 +216,8 @@ export const CATALOG: Record<Kind, Spec> = {
   },
   PD: {
     name: 'Fotodiodo', ref: 'PD', pins: diodePins, body: slab, across: ['a', 'k'],
+    // `value`: corriente que le arranca la luz.
+    unit: 'A', values: series([1, 2, 5], 1e-9, 1e-3), start: 10e-6,
     build: (p, n, emit) => {
       emit({ k: 'D', n: [n('a'), n('k')], is: 1e-12, nf: 1.1 })
       return emit({ k: 'I', n: [n('k'), n('a')], wave: p.wave ?? { type: 'dc', v: p.value! } })
@@ -263,7 +265,7 @@ export const CATALOG: Record<Kind, Spec> = {
   },
   POT: {
     name: 'Potenciómetro', ref: 'RV', pins: { a: [0, -2], w: [2, 0], b: [0, 2] }, body: [-1, -1, 1, 1], across: ['a', 'b'],
-    unit: 'Ω',
+    unit: 'Ω', values: series([1, 2.2, 4.7], 100, 1e6), start: 10e3,
     // `p.pos`: giro del mando, de 0 (abajo) a 1 (arriba). El cursor nunca llega del todo a los extremos.
     build: (p, n, emit) => {
       const pos = p.p?.pos ?? 0.5
@@ -347,7 +349,7 @@ export const CATALOG: Record<Kind, Spec> = {
     },
   },
   LOAD: {
-    name: 'Carga', ref: 'X', pins: twoPins, body: slab, across: ['a', 'b'], unit: 'Ω',
+    name: 'Carga', ref: 'X', pins: twoPins, body: slab, across: ['a', 'b'], unit: 'Ω', values: series(E24, 1, 1e6), start: 100,
     build: (p, n, emit) => emit({ k: 'R', n: [n('a'), n('b')], r: p.value! }),
   },
   LINE: {
@@ -374,6 +376,7 @@ export const CATALOG: Record<Kind, Spec> = {
   },
   RAIL: {
     name: 'Alimentación', ref: 'V', pins: o, body: [-3, -3, 3, -1], across: ['o', null], build: source,
+    unit: 'V', values: [1.2, 1.5, 2.4, 3, 3.3, 3.7, 4.5, 5, 6, 7.4, 9, 12, 15, 18, 24], start: 5,
     limit: (u, p) => overcurrent(p.p?.imax ?? 5)(u),
   },
   PIN: {

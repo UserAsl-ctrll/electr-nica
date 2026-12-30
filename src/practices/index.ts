@@ -6,7 +6,7 @@ import { dron } from './dron'
 import { gafas } from './gafas'
 import { placa } from './placa'
 import { robot } from './robot'
-import type { DeviceId, Practice } from './types'
+import type { DeviceId, Practice, Task } from './types'
 import { vga } from './vga'
 
 export interface DeviceInfo {
@@ -45,9 +45,9 @@ export const findPractice = (id: string) => PRACTICES.find((p) => p.practice.id 
  * Recupera una placa guardada. Las piezas del aparato se toman siempre de la práctica actual, y del
  * guardado solo lo que el alumno puede cambiar: así se puede corregir una práctica sin romper progresos.
  */
-export function resume(p: Practice, saved: Circuit): Circuit {
+export function resume(p: Task, saved: Circuit): Circuit {
   const old = new Map(saved.parts.map((part) => [part.id, part]))
-  const parts = p.start.parts.map((part) => {
+  const parts = p.start.parts.filter((part) => part.fixed || old.has(part.id)).map((part) => {
     const s = old.get(part.id)
     if (!s) return part
     const mine = { ...part, x: s.x, y: s.y, rot: s.rot }
@@ -56,6 +56,9 @@ export function resume(p: Practice, saved: Circuit): Circuit {
     if (!part.sealed) {
       mine.value = s.value
       mine.model = s.model
+      mine.on = s.on
+      mine.wave = s.wave
+      mine.p = part.p || s.p ? { ...part.p, ...s.p } : undefined
     }
     return mine
   })
@@ -66,7 +69,7 @@ export function resume(p: Practice, saved: Circuit): Circuit {
 }
 
 /** Punto de partida con la solución de referencia aplicada. */
-export function solved(p: Practice): Circuit {
+export function solved(p: Pick<Practice, 'start' | 'solution'>): Circuit {
   const { add = [], set = {}, wires = [], cut = [] } = p.solution
   const isCut = (a: string, b: string) => cut.some(([x, y]) => (x === a && y === b) || (x === b && y === a))
   return {

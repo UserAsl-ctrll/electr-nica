@@ -95,7 +95,12 @@ export function runScenario(circuit: Circuit, scenario: Scenario, timing?: Timin
     return g == null ? 0 : sol.i(g, k)
   }
   const signal = (m: Measure, k: number) => {
-    if ('v' in m) return typeof m.v === 'string' ? sol.v(net.node[m.v], k) : sol.v(net.node[m.v[0]], k) - sol.v(net.node[m.v[1]], k)
+    if ('v' in m) {
+      const [a, b] = typeof m.v === 'string' ? [m.v] : m.v
+      // En un proyecto se puede quitar la pieza que se medía.
+      if (net.node[a] === undefined) return NaN
+      return sol.v(net.node[a], k) - (b ? sol.v(net.node[b], k) : 0)
+    }
     if ('bot' in m) return trip!.signals[m.bot][k]
     return 'i' in m ? amps(m.i, k) : across(m.p, k) * amps(m.p, k)
   }

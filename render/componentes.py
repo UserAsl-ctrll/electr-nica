@@ -151,8 +151,10 @@ def gpu(f):
     b = kit.Pcb(f, 92, 74, 'negro', z=1.6, r=1.5, seed=12, grid=0.5, px=22, reach=16)
     g = b.at(0, 0)
     g.box(44, 44, 1.6, mat('#1e5a3a', 0, 0.35, coat=0.4), bevel=0.15)
-    frame = kit.round_rect(43, 43, 1)
-    g.prism(frame, 1.1, mat('#b9bbc0', 1, 0.36), z=1.6, bevel=0.15, holes=[kit.round_rect(33, 33, 1)])
+    steel = mat('#b9bbc0', 1, 0.36)
+    for k in (-1, 1):
+        g.box(43, 5, 1.1, steel, y=k * 19, z=1.6, bevel=0.15)
+        g.box(5, 33.2, 1.1, steel, x=k * 19, z=1.6, bevel=0.15)
     g.box(25, 22, 0.9, mat('#6d7686', 1, 0.07, coat=1, wear=0.01), z=1.6, bevel=0.06)
     g.text('GPU  2341', 1.7, mat('#c4ccd8', 0.6, 0.5, wear=0), 0, 0, 2.503)
     for sx in (-1, 1):
@@ -170,30 +172,31 @@ def gpu(f):
 
 def wafer(f):
     """Oblea de silicio de 300 mm con sus chips todavía sin cortar."""
-    f.lathe([(0, 0), (149.6, 0), (150, 0.4), (149.6, 0.8), (0, 0.8)], mat('#8d93a3', 1, 0.12, wear=0.01), seg=180)
-    tones = ['#5b6fa8', '#6a5ba8', '#4f86a0', '#7a5f9a', '#58799c']
+    f.lathe([(0, 0), (149.6, 0), (150, 0.4), (149.6, 0.8), (0, 0.8)], mat('#aab0c0', 1, 0.3, wear=0.01), seg=180)
+    tones = ['#7f97e0', '#9a80e0', '#66b4d0', '#b088d8', '#7aa8d8']
     w, h = 21, 17
     for i in range(-7, 8):
         for j in range(-9, 10):
             x, y = i * w, j * h
             if math.hypot(abs(x) + w / 2, abs(y) + h / 2) > 146:
                 continue
-            f.box(w - 0.9, h - 0.9, 0.05, mat(tones[(i * 2 + j) % 5], 0.95, 0.16, coat=0.7, wear=0.01), x, y, 0.8, bevel=0)
-            for (dx, dy, a, b, t) in ((-5, 3.4, 8, 7, '#8fa0d0'), (5, 3.4, 8, 7, '#8fa0d0'), (0, -4.6, 18, 5, '#b59a6a'), (0, 0, 18, 0.7, '#d8c890')):
+            f.box(w - 0.9, h - 0.9, 0.05, mat(tones[(i * 2 + j) % 5], 0.8, 0.3, coat=0.7, wear=0.01), x, y, 0.8, bevel=0)
+            for (dx, dy, a, b, t) in ((-5, 3.4, 8, 7, '#b4c4f4'), (5, 3.4, 8, 7, '#b4c4f4'), (0, -4.6, 18, 5, '#e0c080'), (0, 0, 18, 0.7, '#d8c890')):
                 f.box(a, b, 0.02, mat(t, 0.95, 0.22, coat=0.5, wear=0.01), x + dx, y + dy, 0.85, bevel=0)
 
 
 def battery(f):
     robot.aa(f.at(0, 0, 7.15, 0, (0, 90)), '#23262d', '#c98f36')
-    f.at(-6, 0, 14.31).text('1,5 V   AA', 4.4, mat('#e9e7e0', 0, 0.5, wear=0))
-    f.at(19, 0, 14.31).text('+', 7, mat('#1b1c21', 0, 0.5, wear=0))
+    side = lambda x: f.at(x, -5.6, 7.15 + 4.7, 0, (50, 0))
+    side(-7).text('1,5 V   AA', 4, mat('#e9e7e0', 0, 0.5, wear=0))
+    side(19).text('+', 6, mat('#1b1c21', 0, 0.5, wear=0))
 
 
 def cable(f):
     """Cable pelado: dentro de la funda hay hilos de cobre."""
     red = mat('#c81e1a', 0, 0.38, coat=0.15)
-    f.tube([(-40, 9, 2.6), (-20, 3, 2.6), (0, 0, 2.6)], 2.4, red)
-    f.tube([(-40, -7, 2.6), (-22, -9, 2.6), (-2, -11, 2.6)], 2.4, mat('#17181c', 0, 0.38, coat=0.15))
+    f.tube([(-34, 8, 2.6), (-18, 3, 2.6), (0, 0, 2.6)], 2.4, red)
+    f.tube([(-36, -7, 2.6), (-20, -9, 2.6), (-2, -11, 2.6)], 2.4, mat('#17181c', 0, 0.38, coat=0.15))
     cu = mat('#d9824a', 1, 0.22)
     for ox, oy in ((0, 0), (-2, -11)):
         for i in range(19):
@@ -258,12 +261,12 @@ ITEMS = {  # nombre: (dibujo, centro, distancia, elevación, acimut)
     'DRV8833': (drv8833, (0, 0, 3), 66, 46, -26),
     'L298N': (l298n, (0, 0, 9), 178, 38, -26),
     'FT': (reflective, (0, 0, 5), 52, 40, -28),
-    'N20': (gearmotor, (0, 0, 5), 112, 38, -28),
+    'N20': (gearmotor, (-17, 0, 5), 142, 38, -28),
     'CPU': (cpu, (0, 0, 1.5), 150, 46, -26),
     'GPU': (gpu, (0, 0, 1.5), 270, 46, -24),
     'OBLEA': (wafer, (0, 0, 0), 940, 42, -16),
     'PILA': (battery, (0, 0, 6), 140, 34, -24),
-    'CABLE': (cable, (-8, -3, 2), 110, 46, -14),
+    'CABLE': (cable, (-10, -3, 2), 150, 46, -14),
     'NAND': (nand_chip, (0, 0, 2.4), 66, 42, -26),
     'RAM': (ram, (0, 0, 1), 330, 46, -20),
     'MOTOR': (dc_motor, (3, 0, 6), 150, 32, -28),

@@ -1,6 +1,17 @@
 /** Cuaderno del alumno. Vive en el navegador; sin servidor y sin cuentas. */
 import { useSyncExternalStore } from 'react'
-import type { Circuit } from '../circuit/types'
+import type { Check, Circuit } from '../circuit/types'
+
+/** Un proyecto del alumno: la mesa libre que él ha abierto. */
+export interface Project {
+  name: string
+  /** Encargo del que salió. */
+  from: string
+  /** Segundos que se simulan; 0 si nada cambia con el tiempo. */
+  span: number
+  /** Objetivos que se ha puesto él. */
+  goals: Check[]
+}
 
 export interface Entry {
   /** Veces que se ha dado corriente sin cumplir. */
@@ -11,6 +22,7 @@ export interface Entry {
   solved?: { at: string; circuit: Circuit }
   /** Aciertos seguidos en el examen y fecha del próximo repaso (AAAA-MM-DD). */
   exam?: { level: number; due: string }
+  project?: Project
 }
 export type Progress = Record<string, Entry>
 
@@ -29,15 +41,18 @@ const read = (): Progress => {
 let state = read()
 const listeners = new Set<() => void>()
 
-function update(id: string, change: (e: Entry) => Partial<Entry>) {
-  const old = state[id] ?? { fails: 0 }
-  state = { ...state, [id]: { ...old, ...change(old) } }
+function save(next: Progress) {
+  state = next
   try {
     localStorage.setItem(KEY, JSON.stringify(state))
   } catch {
     // Sin almacenamiento (modo privado) se sigue pudiendo practicar.
   }
   listeners.forEach((l) => l())
+}
+function update(id: string, change: (e: Entry) => Partial<Entry>) {
+  const old = state[id] ?? { fails: 0 }
+  save({ ...state, [id]: { ...old, ...change(old) } })
 }
 
 export const useProgress = () =>
@@ -54,6 +69,17 @@ export const saveDraft = (id: string, draft: Circuit) => update(id, () => ({ dra
 export const recordFail = (id: string) => update(id, (e) => ({ fails: e.fails + 1 }))
 export const recordSolved = (id: string, circuit: Circuit) =>
   update(id, (e) => ({ solved: { at: e.solved?.at ?? today(), circuit }, draft: circuit }))
+
+export function createProject(project: Project): string {
+  const id = `proyecto-${Date.now().toString(36)}`
+  update(id, () => ({ project }))
+  return id
+}
+export const changeProject = (id: string, change: Partial<Project>) => update(id, (e) => ({ project: { ...e.project!, ...change } }))
+export function removeProject(id: string) {
+  const { [id]: _, ...rest } = state
+  save(rest)
+}
 
 export function nextExam(level: number, right: boolean, from = new Date()): { level: number; due: string } {
   const next = right ? level + 1 : 0

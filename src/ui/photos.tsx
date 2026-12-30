@@ -25,6 +25,7 @@ const PAINT: Record<string, string> = {
 const LED_TINT: Record<string, string> = { verde: 'hue-rotate(118deg)' }
 
 function photoName(p: Part): string {
+  if (p.kind === 'RAIL' && p.label === 'Pila') return 'PILA'
   if (p.kind === 'R') return p.value! < 1 ? 'SHUNT' : 'R'
   if (p.p?.film) return 'FILM'
   if (p.model === 'TVS5') return 'D'
@@ -35,18 +36,22 @@ function photoName(p: Part): string {
 
 export const hasPhoto = (p: Part) => !!PART[photoName(p)]
 
-export function PartPhoto({ part, alt = '' }: { part: Part; alt?: string }) {
-  const name = photoName(part)
-  if (!PART[name]) return null
-  const tint = part.kind === 'LED' ? LED_TINT[part.model ?? ''] : undefined
-  const bands = name === 'R' ? colorBands(part.value!) : []
+/** Foto con sus bandas de color, si es una resistencia. */
+export function PiecePhoto({ name, ohms = 220, alt = '', filter }: { name: string; ohms?: number; alt?: string; filter?: string }) {
+  const bands = name === 'R' ? colorBands(ohms) : []
   return (
     <span className="part-photo">
-      <img src={PART[name]} width={480} height={320} alt={alt} style={tint ? { filter: tint } : undefined} />
+      <img src={PART[name]} width={480} height={320} alt={alt} style={filter ? { filter } : undefined} />
       {bands.map((b, i) => {
         const [x, y, w, h] = bandBoxes[i]
         return <i key={i} style={{ left: `${x * 100}%`, top: `${y * 100}%`, width: `${w * 100}%`, height: `${h * 100}%`, background: PAINT[b] }} />
       })}
     </span>
   )
+}
+
+export function PartPhoto({ part, alt }: { part: Part; alt?: string }) {
+  const name = photoName(part)
+  if (!PART[name]) return null
+  return <PiecePhoto name={name} ohms={part.value} alt={alt} filter={part.kind === 'LED' ? LED_TINT[part.model ?? ''] : undefined} />
 }

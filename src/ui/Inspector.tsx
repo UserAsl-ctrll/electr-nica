@@ -1,7 +1,7 @@
 /** Ficha de la pieza elegida: valor, modelo, aspecto real y, con corriente, lo que está pasando en ella. */
 import { useEffect, useState } from 'react'
 import { CATALOG, isBox, MOSFETS, PMOSFETS, SCHOTTKYS, ZENERS } from '../circuit/catalog'
-import { capCode, colorBands, fmt, nearest, parseValue } from '../circuit/format'
+import { capCode, colorBands, fmt, nearest, parseValue, series } from '../circuit/format'
 import type { Run } from '../circuit/run'
 import { partTitle } from '../circuit/sheet'
 import type { Part } from '../circuit/types'
@@ -41,39 +41,66 @@ function lookOf(part: Part): string | null {
   }
 }
 
-function ValueField({ part, bench }: { part: Part; bench: Bench }) {
-  const { values, unit } = CATALOG[part.kind]
+function ValueField({ id, label, unit, values, value, onChange }: { id: string; label: string; unit: string; values: number[]; value: number; onChange: (v: number) => void }) {
   const [text, setText] = useState('')
   const [bad, setBad] = useState(false)
   useEffect(() => {
-    setText(fmt(part.value!, unit!))
+    setText(fmt(value, unit))
     setBad(false)
-  }, [part.value, part.id, unit])
-  const at = values!.indexOf(nearest(values!, part.value!))
+  }, [value, id, unit])
+  const at = values.indexOf(nearest(values, value))
   const commit = () => {
     const v = parseValue(text)
     if (!(v > 0)) return setBad(true)
-    const real = nearest(values!, v)
-    bench.set(part.id, { value: real })
-    setText(fmt(real, unit!))
+    const real = nearest(values, v)
+    onChange(real)
+    setText(fmt(real, unit))
     setBad(false)
   }
   return (
     <div className="field">
-      <label htmlFor="valor">Valor</label>
+      <label htmlFor={id}>{label}</label>
       <div className="stepper">
-        <button type="button" aria-label="Valor comercial anterior" disabled={at <= 0} onClick={() => bench.set(part.id, { value: values![at - 1] })}>−</button>
+        <button type="button" aria-label="Valor anterior" disabled={at <= 0} onClick={() => onChange(values[at - 1])}>−</button>
         <input
-          id="valor" value={text} autoComplete="off" aria-invalid={bad}
+          id={id} value={text} autoComplete="off" aria-invalid={bad}
           onChange={(e) => setText(e.target.value)}
           onFocus={(e) => e.target.select()}
           onBlur={commit}
           onKeyDown={(e) => e.key === 'Enter' && commit()}
         />
-        <button type="button" aria-label="Valor comercial siguiente" disabled={at >= values!.length - 1} onClick={() => bench.set(part.id, { value: values![at + 1] })}>+</button>
+        <button type="button" aria-label="Valor siguiente" disabled={at >= values.length - 1} onClick={() => onChange(values[at + 1])}>+</button>
       </div>
       {bad && <p className="error">Escribe un número con su prefijo: 220, 4k7, 100n, 10u.</p>}
     </div>
+  )
+}
+
+const HERTZ = series([1, 2, 5], 1, 1e6)
+const VALUE_NAME: Partial<Record<Part['kind'], string>> = { RAIL: 'Voltaje', PD: 'Luz que recibe' }
+
+/** Lo que solo se puede mover en los proyectos: ahí nada está bloqueado. */
+function FreeFields({ part, bench }: { part: Part; bench: Bench }) {
+  const { wave } = part
+  return (
+    <>
+      {part.kind === 'SW' && <button type="button" className="btn" aria-pressed={!!part.on} onClick={() => bench.set(part.id, { on: !part.on })}>{part.on ? 'Soltar' : 'Pulsar'}</button>}
+      {part.kind === 'POT' && (
+        <div className="field">
+          <label htmlFor="giro">Giro: {Math.round((part.p?.pos ?? 0.5) * 100)} %</label>
+          <input id="giro" type="range" min={0} max={100} value={Math.round((part.p?.pos ?? 0.5) * 100)} onChange={(e) => bench.set(part.id, { p: { ...part.p, pos: Number(e.target.value) / 100 } })} />
+        </div>
+      )}
+      {wave && wave.type !== 'dc' && (
+        <>
+          <ValueField id={`${part.id}-hz`} label="Frecuencia" unit="Hz" values={HERTZ} value={wave.freq} onChange={(freq) => bench.set(part.id, { wave: { ...wave, freq } })} />
+          <div className="segment" role="group" aria-label="Forma de la señal">
+            <button type="button" aria-pressed={wave.type === 'pulse'} onClick={() => bench.set(part.id, { duty: 0.5, wave: { type: 'pulse', lo: 0, hi: 5, freq: wave.freq, duty: 0.5 } })}>Pulsos</button>
+            <button type="button" aria-pressed={wave.type === 'sine'} onClick={() => bench.set(part.id, { duty: undefined, wave: { type: 'sine', dc: 2.5, amp: 2.5, freq: wave.freq } })}>Onda</button>
+          </div>
+        </>
+      )}
+    </>
   )
 }
 
@@ -126,7 +153,8 @@ export function Inspector({ selection, bench, run, onSelect }: { selection: Sele
           {u.iMax > u.iAvg * 1.05 && <div><dt>Pico</dt><dd>{fmt(u.iMax, 'A')}</dd></div>}
         </dl>
       )}
-      {spec.values && !part.sealed && <ValueField part={part} bench={bench} />}
+      {spec.values && !part.sealed && part.value !== undefined && <ValueField id={part.id} label={VALUE_NAME[part.kind] ?? 'Valor'} unit={spec.unit!} values={spec.values} value={part.value} onChange={(value) => bench.set(part.id, { value })} />}
+      {!part.sealed && <FreeFields part={part} bench={bench} />}
       {part.duty !== undefined && (
         <div className="field">
           <label htmlFor="ciclo">Ciclo de trabajo: {Math.round(part.duty * 100)} %</label>

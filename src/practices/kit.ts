@@ -1,7 +1,7 @@
 /** Atajos para escribir prácticas sin repetir. */
 import type { Kind, Part } from '../circuit/types'
 
-const make = (kind: Kind) => (id: string, x: number, y: number, more: Partial<Part> = {}): Part => ({ id, kind, x, y, ...more })
+export const make = (kind: Kind) => (id: string, x: number, y: number, more: Partial<Part> = {}): Part => ({ id, kind, x, y, ...more })
 const sealed = (kind: Kind) => (id: string, x: number, y: number, more: Partial<Part> = {}): Part => ({
   id, kind, x, y, fixed: true, sealed: true, ...more,
 })

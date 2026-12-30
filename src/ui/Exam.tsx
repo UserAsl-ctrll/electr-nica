@@ -5,10 +5,10 @@ import type { Practice } from '../practices/types'
 import { recordExam, useProgress } from '../progress/store'
 import { Sub } from './Text'
 
-const roll = (p: Practice) => p.exam((o) => o[Math.floor(Math.random() * o.length)])
+const roll = (p: Pick<Practice, 'exam'>) => p.exam((o) => o[Math.floor(Math.random() * o.length)])
 const longDate = (iso: string) => new Date(`${iso}T12:00`).toLocaleDateString('es', { day: 'numeric', month: 'long' })
 
-export function Exam({ practice }: { practice: Practice }) {
+export function Exam({ practice }: { practice: Pick<Practice, 'id' | 'exam'> }) {
   const [q, setQ] = useState(() => roll(practice))
   const [text, setText] = useState('')
   const [result, setResult] = useState<'right' | 'wrong' | 'unread' | null>(null)

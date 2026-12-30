@@ -12,9 +12,10 @@ interface Props {
   /** Muestra señalada, si la señal va sincronizada con la pista. Tocar la gráfica la mueve. */
   mark?: number
   onMark?: (k: number) => void
+  unit?: string
 }
 
-function ticks(lo: number, hi: number, n: number): number[] {
+export function ticks(lo: number, hi: number, n: number): number[] {
   const raw = (hi - lo) / n
   const mag = 10 ** Math.floor(Math.log10(raw))
   const step = [1, 2, 5, 10].map((m) => m * mag).find((s) => s >= raw * 0.999)!
@@ -26,7 +27,7 @@ function ticks(lo: number, hi: number, n: number): number[] {
 const H = 210
 const PAD = { l: 58, r: 14, t: 12, b: 26 }
 
-export function Scope({ t, y, from, whole, limits, mark, onMark }: Props) {
+export function Scope({ t, y, from, whole, limits, mark, onMark, unit = 'V' }: Props) {
   const box = useRef<HTMLDivElement>(null)
   const [w, setW] = useState(600)
   const [hover, setHover] = useState<number | null>(null)
@@ -52,7 +53,7 @@ export function Scope({ t, y, from, whole, limits, mark, onMark }: Props) {
     const near = limits.filter((l) => l > min - (max - min) * 2 - 0.05 && l < max + (max - min) * 2 + 0.05)
     let lo = Math.min(min, ...near)
     let hi = Math.max(max, ...near)
-    const pad = Math.max((hi - lo) * 0.1, Math.abs(hi) * 0.02, 1e-3)
+    const pad = Math.max((hi - lo) * 0.1, Math.abs(hi) * 0.02, unit === 'V' ? 1e-3 : 1e-6)
     lo -= pad
     hi += pad
     return { min, max, avg: sum / (k1 - k0 + 1), lo, hi, near }
@@ -98,7 +99,7 @@ export function Scope({ t, y, from, whole, limits, mark, onMark }: Props) {
         width={w}
         height={H}
         role="img"
-        aria-label={`Tensión medida: mínima ${fmt(view.min, 'V')}, máxima ${fmt(view.max, 'V')}, media ${fmt(view.avg, 'V')}`}
+        aria-label={`Medida: mínima ${fmt(view.min, unit)}, máxima ${fmt(view.max, unit)}, media ${fmt(view.avg, unit)}`}
         onPointerMove={(e) => setHover(e.clientX - e.currentTarget.getBoundingClientRect().left)}
         onPointerDown={(e) => onMark?.(sample(e.clientX - e.currentTarget.getBoundingClientRect().left))}
         onPointerLeave={() => setHover(null)}
@@ -106,7 +107,7 @@ export function Scope({ t, y, from, whole, limits, mark, onMark }: Props) {
         {ty.map((v) => (
           <g key={v}>
             <path d={`M${PAD.l} ${Y(v)}H${w - PAD.r}`} className="grid" />
-            <text x={PAD.l - 8} y={Y(v) + 4} textAnchor="end">{fmt(v, 'V')}</text>
+            <text x={PAD.l - 8} y={Y(v) + 4} textAnchor="end">{fmt(v, unit)}</text>
           </g>
         ))}
         {tx.map((v) => {
@@ -131,14 +132,14 @@ export function Scope({ t, y, from, whole, limits, mark, onMark }: Props) {
         {kh !== null ? (
           <>
             <div><dt>En</dt><dd>{fmt(t[kh] - t[k0], 's')}</dd></div>
-            <div><dt>Tensión</dt><dd>{fmt(y(kh), 'V')}</dd></div>
+            <div><dt>{unit === 'V' ? 'Tensión' : 'Corriente'}</dt><dd>{fmt(y(kh), unit)}</dd></div>
           </>
         ) : (
           <>
-            <div><dt>Mínima</dt><dd>{fmt(view.min, 'V')}</dd></div>
-            <div><dt>Máxima</dt><dd>{fmt(view.max, 'V')}</dd></div>
-            <div><dt>Media</dt><dd>{fmt(view.avg, 'V')}</dd></div>
-            <div><dt>Pico a pico</dt><dd>{fmt(view.max - view.min, 'V')}</dd></div>
+            <div><dt>Mínima</dt><dd>{fmt(view.min, unit)}</dd></div>
+            <div><dt>Máxima</dt><dd>{fmt(view.max, unit)}</dd></div>
+            <div><dt>Media</dt><dd>{fmt(view.avg, unit)}</dd></div>
+            <div><dt>Pico a pico</dt><dd>{fmt(view.max - view.min, unit)}</dd></div>
           </>
         )}
         {view.near.length > 0 && <div className="legend"><dt><i /></dt><dd>Límites del encargo</dd></div>}

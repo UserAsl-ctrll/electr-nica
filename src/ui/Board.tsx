@@ -34,6 +34,18 @@ const CLEAR: Partial<Record<Part['kind'], number>> = { LED: 38, PD: 38, SW: 34, 
 
 const line = (pts: Point[]) => `M${pts.map(([x, y]) => `${x * G} ${y * G}`).join('L')}`
 
+/** Marco alrededor de las piezas, con sitio para sus rótulos. */
+function frame(c: Circuit): string {
+  const boxes = c.parts.flatMap((p) => {
+    const [a, b, d, e] = bodyBox(p)
+    return [[a, b], [d, e], ...Object.keys(CATALOG[p.kind].pins).map((n) => pinPosition(p, n))]
+  })
+  const xs = boxes.map((q) => q[0] * G)
+  const ys = boxes.map((q) => q[1] * G)
+  const [x0, y0, x1, y1] = [Math.min(...xs) - 24, Math.min(...ys) - 24, Math.max(...xs) + 90, Math.max(...ys) + 16]
+  return `${x0} ${y0} ${x1 - x0} ${y1 - y0}`
+}
+
 function PartView({ part, run }: { part: Part; run?: Run }) {
   const [x0, y0, x1, y1] = bodyBox(part)
   const fault = run?.faults[part.id]
@@ -105,9 +117,11 @@ interface Props {
   onSelect?: (s: Selection) => void
   probes?: { red: Pin; black: Pin | null }
   onProbe?: (pin: Pin) => void
+  /** Recorta el dibujo a lo que ocupa el circuito. */
+  crop?: boolean
 }
 
-export function Board({ circuit, bench, run, at, selection, onSelect, probes, onProbe }: Props) {
+export function Board({ circuit, bench, run, at, selection, onSelect, probes, onProbe, crop }: Props) {
   const svg = useRef<SVGSVGElement>(null)
   const routes = useMemo(() => route(circuit), [circuit])
   const [from, setFrom] = useState<Pin | null>(null)
@@ -233,7 +247,7 @@ export function Board({ circuit, bench, run, at, selection, onSelect, probes, on
     <svg
       ref={svg}
       className={`board${bench ? '' : ' still'}${live ? ' live' : ''}${from ? ' wiring' : ''}`}
-      viewBox={`-10 -10 ${COLS * G + 20} ${ROWS * G + 20}`}
+      viewBox={crop ? frame(circuit) : `-10 -10 ${COLS * G + 20} ${ROWS * G + 20}`}
       role={bench ? 'application' : 'img'}
       aria-label="Placa del circuito"
       onPointerMove={move}
@@ -301,7 +315,7 @@ export function Board({ circuit, bench, run, at, selection, onSelect, probes, on
           {bench && <circle cx={at[0] * G} cy={at[1] * G} r={15} className="hit" />}
         </g>
       ))}
-      {live && probes && (
+      {(live || !bench) && probes && (
         <>
           {probes.black && <ProbeTip at={pins.find((p) => p.pin === probes.black)?.at} color="black" />}
           <ProbeTip at={pins.find((p) => p.pin === probes.red)?.at} color="red" />

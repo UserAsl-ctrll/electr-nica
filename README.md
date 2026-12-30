@@ -1,8 +1,12 @@
 # Destripa
 
-Aprende electrónica reparando aparatos. Abres uno, tocas una pieza y arreglas su circuito. Un simulador físico decide si funciona: no hay respuestas tipo test ni soluciones que «parecen» correctas.
+Aprende electrónica desde cero, sin comprar nada. Tres partes que se alimentan entre sí:
 
-De cada circuito sacas tres cosas:
+- **Aprende.** 32 temas en orden: electricidad, matemáticas, piezas, ordenadores (de una puerta lógica a una GPU) y diseño. Cada uno empieza con una comparación que entendería un niño, dice dónde deja de valer y sube hasta las cuentas. Todos llevan un experimento que calcula de verdad.
+- **Repara.** Siete aparatos con 52 averías. Tocas una pieza y arreglas su circuito.
+- **Proyectos.** Una mesa con todas las piezas, cinco encargos sin instrucciones y los objetivos que quiera ponerse cada uno.
+
+Un simulador físico decide si un circuito funciona. De cada reparación sacas tres cosas:
 
 1. **Un circuito que cumple** los límites de tensión, corriente, tiempo y calor en todas las condiciones de uso.
 2. **Un cálculo sin simulador**, con números nuevos cada vez y repasos espaciados (1, 3, 7, 16, 35 y 90 días).
@@ -33,14 +37,26 @@ No hay servidor, cuentas ni base de datos. El progreso se guarda en el navegador
 | `src/circuit` | Catálogo de piezas, comprobación de objetivos, trazado de pistas, exportación | `engine` |
 | `src/robot` | Física del robot, pistas y programas del chip. Se acopla al simulador en cada paso | `engine`, `circuit` |
 | `src/practices` | El contenido: un archivo por aparato, solo datos | `circuit` |
-| `src/progress` | Cuaderno y repasos | `circuit` |
+| `src/lessons` | Los temas: un archivo por etapa, solo datos. `logic.ts` tiene las máquinas de los experimentos (sumador, CPU, GPU, oblea) | `circuit`, `practices` |
+| `src/projects.ts` | Los encargos de la mesa libre y su cajón de piezas | `practices` |
+| `src/progress` | Cuaderno, proyectos y repasos | `circuit` |
 | `src/ui` | React: portada, banco, osciloscopio, hoja de montaje | todo lo anterior |
 | `render` | Modelos 3D en Python de los que salen las fotos de `src/assets` | nada |
+
+## Añadir un tema
+
+Añade un objeto a su etapa en `src/lessons`. El campo `play` es un circuito con mandos (`Lab`) o el nombre de un experimento de `src/ui/widgets.tsx`; `photo`, el nombre de una foto de `src/assets/componentes`, que tiene que ser la de la pieza que se explica.
+
+`npm test` comprueba que el experimento funciona en todo el recorrido de sus mandos, que el reto se puede conseguir (`goal.by`), que los ejercicios tienen solución y que la foto y las prácticas enlazadas existen. También falla si una práctica no está explicada en ningún tema.
+
+## Añadir un encargo
+
+Una entrada en `BRIEFS`, en `src/projects.ts`: punto de partida, objetivos y una solución posible. El test exige que la solución cumpla y que el punto de partida no.
 
 ## Añadir una práctica
 
 1. Añade un objeto al archivo de su aparato en `src/practices`. Lleva el circuito de partida, las piezas del cajón, los objetivos y una solución. No hace falta tocar la interfaz.
-2. En `render/<aparato>.py`, apunta su posición con `a['<id>'] = ...` y genera las fotos con `python build.py <aparato> --solo=<id>`.
+2. En `render/<aparato>.py`, apunta su posición con `a['<id>'] = ...`: es a la vez el punto de la foto general y el centro de la foto de cerca, y `piece` tiene que nombrar lo que se ve ahí. Genera las fotos con `python build.py <aparato> --solo=<id>`.
 
 `npm test` comprueba solo que el punto de partida falla, que la solución cumple, que los cables existen y que el resultado coincide con ngspice.
 
@@ -69,7 +85,7 @@ python -m venv .venv && .venv/bin/pip install -r requirements.txt
 
 Los borradores se guardan en `$RENDER_TMP` (por defecto `/tmp/destripa-render`). `build.py` también escribe `src/assets/puntos.json`, con el lugar de cada práctica en la foto, calculado desde el modelo.
 
-`python build.py robot --vistas` rehace los recortes del robot que se mueven por la pista.
+`python build.py <aparato> --puntos` recalcula solo ese archivo, sin renderizar. `python build.py robot --vistas` rehace los recortes del robot que se mueven por la pista.
 
 ## Android
 

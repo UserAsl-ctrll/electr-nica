@@ -2,6 +2,7 @@ import type { Bench, Circuit, Kind, Part, Pin, Wire } from '../circuit/types'
 
 export type DeviceId = 'consola' | 'dron' | 'vga' | 'gafas' | 'placa' | 'altavoz' | 'robot'
 
+/** Una pregunta con número. La respuesta nunca es cero: se corrige por error relativo. */
 export interface Question {
   text: string
   answer: number
@@ -15,15 +16,10 @@ export interface Question {
 /** Sorteo de datos para que cada examen salga con números distintos. */
 export type Pick = <T>(options: T[]) => T
 
-export interface Practice {
+/** Lo que necesita el banco para funcionar. Lo cumplen las prácticas y los proyectos libres. */
+export interface Task {
   /** No cambiar nunca: es la clave del progreso guardado. */
   id: string
-  title: string
-  /** Pieza del aparato que se toca para entrar. */
-  piece: string
-  /** Lo que sabrás hacer al terminar. */
-  skill: string
-  brief: string
   start: Circuit
   /** Piezas que se pueden sacar del cajón. */
   tray: Kind[]
@@ -32,6 +28,15 @@ export interface Practice {
   bench: Bench
   /** Dónde empieza la punta roja. */
   probe: Pin
+}
+
+export interface Practice extends Task {
+  title: string
+  /** Pieza del aparato que se toca para entrar. */
+  piece: string
+  /** Lo que sabrás hacer al terminar. */
+  skill: string
+  brief: string
   idea: string[]
   formulas: { f: string; d: string }[]
   hints: string[]

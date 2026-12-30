@@ -5,7 +5,7 @@ import { COLS, ROWS } from '../circuit/route'
 import { evaluate } from '../circuit/run'
 import type { Circuit, Kind, Part, Pin } from '../circuit/types'
 import { resume } from '../practices'
-import type { Practice } from '../practices/types'
+import type { Task } from '../practices/types'
 import { getEntry, recordFail, recordSolved, saveDraft } from '../progress/store'
 
 const extent = (p: Part) => {
@@ -43,16 +43,16 @@ function place(part: Part, all: Part[]): Part {
 }
 
 /** Una pieza tal como sale del cajón. */
-export const fresh = (practice: Practice, kind: Kind): Part => ({
+export const fresh = (practice: Task, kind: Kind): Part => ({
   id: '', kind, x: 0, y: 0, value: CATALOG[kind].start, model: CATALOG[kind].models?.[0], ...practice.stock?.[kind],
 })
 
-const load = (p: Practice) => {
+const load = (p: Task) => {
   const draft = getEntry(p.id)?.draft
   return draft ? resume(p, draft) : p.start
 }
 
-export function useBench(practice: Practice) {
+export function useBench(practice: Task) {
   const [history, setHistory] = useState(() => ({ past: [] as Circuit[], now: load(practice), future: [] as Circuit[] }))
   const [on, setOn] = useState(false)
   const circuit = history.now
@@ -82,7 +82,7 @@ export function useBench(practice: Practice) {
     canUndo: history.past.length > 0,
     canRedo: history.future.length > 0,
     power() {
-      if (!on && !evaluate(circuit, practice.bench).passed) recordFail(practice.id)
+      if (!on && practice.bench.checks.length && !evaluate(circuit, practice.bench).passed) recordFail(practice.id)
       setOn(!on)
     },
     undo: () => setHistory((h) => (h.past.length ? { past: h.past.slice(0, -1), now: h.past[h.past.length - 1], future: [h.now, ...h.future] } : h)),
@@ -91,6 +91,8 @@ export function useBench(practice: Practice) {
       setOn(false)
       edit(() => practice.start)
     },
+    /** Cambia la placa entera. Se puede deshacer. */
+    load: (c: Circuit) => edit(() => c),
     add(kind: Kind): string {
       const spec = CATALOG[kind]
       let n = 1

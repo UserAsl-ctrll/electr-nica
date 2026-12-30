@@ -2,7 +2,7 @@
 import { BRIDGES, CATALOG, isBox, LDOS, LEDS, MOSFETS, MOTORS, PMOSFETS, SCHOTTKYS, ZENERS } from './catalog'
 import { capCode, colorBands, fmt } from './format'
 import { compile, unitOf, type Report } from './run'
-import type { Circuit, Part } from './types'
+import type { Circuit, Kind, Part } from './types'
 
 const PIN_NAMES: Partial<Record<Part['kind'], Record<string, string>>> = {
   D: { a: 'ánodo', k: 'cátodo (raya)' },
@@ -31,7 +31,7 @@ export const partTitle = (p: Part) => p.label ?? p.id
 
 export function partValue(p: Part): string {
   const spec = CATALOG[p.kind]
-  if (p.p?.hidden) return ''
+  if (p.p?.hidden || (p.kind === 'PD' && p.sealed)) return ''
   if (spec.unit && p.value !== undefined) return fmt(p.value, spec.unit)
   return p.model ?? ''
 }
@@ -55,6 +55,7 @@ function bigCap(p: Part, runs: Report['runs']): Pick<BomLine, 'part' | 'note'> {
 }
 
 function note(p: Part): string {
+  if (p.sealed && LOOSE[p.kind] && !MOTORS[p.model ?? '']) return 'Ya está en el aparato'
   switch (p.kind) {
     case 'R': {
       const w = (p.p?.pmax ?? 0.25) >= 1 ? `${p.p!.pmax} W` : '1/4 W, 5 %'
@@ -74,15 +75,24 @@ function note(p: Part): string {
     case 'LDO': return LDOS[p.model ?? 'ME6211'].note
     case 'HB': return BRIDGES[p.model ?? 'DRV8833'].note
     case 'FT': return 'Fototransistor infrarrojo con su LED, como el CNY70'
-    case 'MOTOR': return MOTORS[p.model ?? '']?.note ?? 'Ya está en el aparato'
-    default: return 'Ya está en el aparato'
+    case 'MOTOR': return MOTORS[p.model ?? '']?.note ?? LOOSE.MOTOR!
+    default: return LOOSE[p.kind] ?? ''
   }
+}
+
+/** Piezas que en una práctica ya trae el aparato y en un proyecto hay que comprar. */
+const LOOSE: Partial<Record<Kind, string>> = {
+  RAIL: 'Pilas o fuente de ese voltaje',
+  SW: 'Pulsador o interruptor de cualquier tamaño',
+  PD: 'De silicio, como el BPW34. El valor es lo que da con esa luz',
+  MOTOR: 'De escobillas y de ese voltaje, como los de juguete',
+  LOAD: 'El aparato que quieras alimentar, con esa resistencia',
 }
 
 export function sheet(circuit: Circuit, report: Report) {
   const bom = new Map<string, BomLine>()
   for (const p of circuit.parts) {
-    if (p.kind === 'GND' || p.kind === 'RAIL' || isBox(p.kind)) continue
+    if (p.kind === 'GND' || (p.kind === 'RAIL' && p.sealed) || isBox(p.kind)) continue
     const about = p.kind === 'C' && !capCode(p.value!) ? bigCap(p, report.runs) : { part: p, note: note(p) }
     const line: BomLine = { ...about, refs: [p.id], name: p.kind === 'MOTOR' && p.label ? `Motor (${p.label.toLowerCase()})` : p.label ?? CATALOG[p.kind].name, value: partValue(p) }
     const key = `${line.name}|${line.value}|${line.note}`
