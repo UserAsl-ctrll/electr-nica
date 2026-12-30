@@ -69,5 +69,7 @@ describe('los errores dicen qué línea es y cómo arreglarlo', () => {
     [wrap('const int a = 1; a = 2;'), '2: «a» es const'],
     ['void setup() {}', '1: Falta la función loop()'],
     ['digitalWrite(13, HIGH);\nvoid setup() {}\nvoid loop() {}', '1: «digitalWrite» está fuera'],
+    ['struct P { int a; };\nvoid setup() {}\nvoid loop() {}', '1: «struct» es para inventar tipos'],
+    ['#include <Servo.h>\n#include <Wire.h>\nvoid setup() {}\nvoid loop() {}', '2: La librería «Wire.h» no está'],
   ])('%#', (src, want) => expect(error(src)).toContain(want))
 })

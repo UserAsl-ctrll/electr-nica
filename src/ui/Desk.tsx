@@ -55,7 +55,7 @@ function joined(wires: Wires, a: Term, b: Term): boolean {
 /** Por debajo de un microamperio son fugas: para quien mira, cero. */
 const amps = (x: number) => fmt(Math.abs(x) < 1e-6 ? 0 : x, 'A')
 const LOOK: Record<string, [string, (x: number) => string]> = {
-  i: ['Corriente', amps], w: ['Calor', (x) => fmt(x, 'W')], hz: ['Frecuencia', (x) => (x ? fmt(x, 'Hz') : 'fija')], rpm: ['Giro', (x) => `${Math.abs(Math.round(x))} rpm`],
+  i: ['Corriente', amps], w: ['Calor', (x) => fmt(x, 'W')], hz: ['Frecuencia', (x) => fmt(x, 'Hz')], rpm: ['Giro', (x) => `${Math.abs(Math.round(x))} rpm`],
   goal: ['Le piden', (x) => `${Math.round(x)}°`], lux: ['Luz', (x) => `${x < 10 ? x.toFixed(1).replace('.', ',') : Math.round(x)} lux`], r: ['Resistencia', (x) => fmt(x, 'Ω')],
   deg: ['Temperatura', (x) => `${x.toFixed(1).replace('.', ',')} °C`], cm: ['Distancia', (x) => `${Math.round(x)} cm`], v: ['Tensión', (x) => fmt(x, 'V')], peak: ['Pico de tensión', (x) => fmt(x, 'V')],
 }

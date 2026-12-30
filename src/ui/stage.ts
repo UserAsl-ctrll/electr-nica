@@ -259,7 +259,9 @@ export function openStage(box: HTMLElement, on: { tick: (dt: number) => boolean;
   // Solo se dibuja cuando algo cambia: en reposo no gasta batería.
   let pending = 0
   let before = 0
-  const wake = () => { if (!pending) { before = 0; pending = requestAnimationFrame(draw) } }
+  /** Hasta `start` no se dibuja: quien monta la escena aún no ha terminado. */
+  let started = false
+  const wake = () => { if (started && !pending) { before = 0; pending = requestAnimationFrame(draw) } }
   function draw(now: number) {
     pending = 0
     const dt = before ? Math.min(0.05, (now - before) / 1000) : 0.016
@@ -293,7 +295,7 @@ export function openStage(box: HTMLElement, on: { tick: (dt: number) => boolean;
 
   const ray = new THREE.Raycaster()
   return {
-    world, camera, controls, ray, calm, start: () => resize.observe(box), load, wake, frame, fly, tags, project,
+    world, camera, controls, ray, calm, start: () => { started = true; resize.observe(box) }, load, wake, frame, fly, tags, project,
     aim(px, py) {
       ray.setFromCamera(new THREE.Vector2((px / box.clientWidth) * 2 - 1, 1 - (py / box.clientHeight) * 2), camera)
       return ray

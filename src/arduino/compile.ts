@@ -89,7 +89,10 @@ function tokenize(src: string, words: Record<string, number>): Token[] {
           i = stop - def[2].length
           lex(stop, body)
           macros.set(def[1], body)
-        } else if (!/^#\s*include/.test(src.slice(i, stop))) throw new ProgramError('Solo entiendo #include y #define.', line)
+        } else if (/^#\s*include/.test(src.slice(i, stop))) {
+          const lib = /[<"]\s*([^>"]+?)\s*[>"]/.exec(src.slice(i, stop))?.[1] ?? ''
+          if (!['Servo.h', 'Arduino.h'].includes(lib)) throw new ProgramError(`La librería «${lib}» no está en esta mesa. De momento solo tengo Servo.h.`, line)
+        } else throw new ProgramError('Solo entiendo #include y #define.', line)
         i = stop
         continue
       }
@@ -707,6 +710,7 @@ export function compile(src: string, words: Record<string, number>): Code {
   while (peek().k !== 'end') {
     if (take(';')) continue
     if (is('}')) fail('Sobra una llave «}».')
+    if (!typeAhead() && ['struct', 'class', 'enum', 'typedef', 'template', 'union'].includes(peek().v)) fail(`«${peek().v}» es para inventar tipos nuevos, y todavía no lo entiendo. Usa variables sueltas o listas.`)
     if (!typeAhead()) fail(peek().k === 'id' ? `«${peek().v}» está fuera de setup() y de loop(). Las órdenes van dentro de una de las dos.` : `Aquí sobra «${peek().v}».`)
     // ¿Función o variable?
     const from = p
