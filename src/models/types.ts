@@ -1,5 +1,4 @@
 /** Un aparato que se gira, se desmonta y se vuelve a montar en 3D. */
-import type { DeviceId } from '../practices/types'
 
 export interface Piece {
   /** El mismo nombre que lleva en `render/<aparato>.py`. */
@@ -20,7 +19,11 @@ export interface Piece {
 }
 
 export interface Model {
-  id: DeviceId
+  /** El de su archivo en `assets/modelos`. */
+  id: string
+  name: string
+  /** Página de la que cuelga. */
+  back: string
   /** La que nunca se quita: todo lo demás se monta en ella. */
   base: string
   /** En orden de montaje. */

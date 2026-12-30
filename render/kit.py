@@ -23,6 +23,8 @@ _mats, _meshes = {}, {}
 # Modelo ligero para girarlo en el teléfono: misma forma con muchos menos triángulos.
 LIGHT = False
 _piece = ['']
+# Puntos con nombre (patillas, ejes) que la app necesita saber dónde están.
+MARKS = {}
 
 
 @contextmanager
@@ -45,6 +47,7 @@ def reset():
     bpy.ops.wm.read_factory_settings(use_empty=True)
     _mats.clear()
     _meshes.clear()
+    MARKS.clear()
 
 
 def srgb(h):
@@ -269,6 +272,9 @@ class Frame:
 
     def world(self, x=0, y=0, z=0):
         return self.m @ Vector((x, y, z))
+
+    def mark(self, name, x=0, y=0, z=0):
+        MARKS[name] = [round(c, 2) for c in self.world(x, y, z)]
 
     def put(self, me, material, x=0, y=0, z=0, rot=0, scale=None, axis='z'):
         o = bpy.data.objects.new('o', me)

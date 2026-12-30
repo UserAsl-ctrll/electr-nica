@@ -5,6 +5,9 @@ import { findModel } from '../models'
 import { DEVICES, findPractice, PRACTICES } from '../practices'
 import { isDue, useProgress, type Entry } from '../progress/store'
 import { briefOf, taskOf } from '../projects'
+import { findMission } from '../arduino/missions'
+import { Arduino } from './Arduino'
+import { Desk, FREE } from './Desk'
 import { Home } from './Home'
 import { Learn } from './Learn'
 import { Lesson } from './Lesson'
@@ -15,7 +18,7 @@ import { Practice } from './Practice'
 import { Project, Projects } from './Projects'
 import { Sheet } from './Sheet'
 
-/** Direcciones: #aprende, #tema-x, #aparato, #desmonta-(aparato), #practica, #proyectos, #proyecto-x, #hoja-(practica o proyecto) y #cuaderno. */
+/** Direcciones: #aprende, #tema-x, #aparato, #desmonta-(aparato), #practica, #proyectos, #proyecto-x, #hoja-(practica o proyecto), #arduino, #mesa-x, #mesa-libre y #cuaderno. */
 const useHash = () =>
   useSyncExternalStore(
     (f) => {
@@ -25,11 +28,12 @@ const useHash = () =>
     () => window.location.hash.slice(1),
   )
 
-type Tab = 'aprende' | 'repara' | 'proyectos' | 'cuaderno'
+type Tab = 'aprende' | 'repara' | 'arduino' | 'proyectos' | 'cuaderno'
 const tabOf = (hash: string): Tab => {
   const id = hash.replace(/^hoja-/, '')
   if (id === 'cuaderno') return 'cuaderno'
   if (id.startsWith('proyecto')) return 'proyectos'
+  if (id === 'arduino' || id === FREE || id === 'desmonta-uno' || findMission(id)) return 'arduino'
   return findModel(id) || findPractice(id) || DEVICES.some((d) => d.id === id) ? 'repara' : 'aprende'
 }
 
@@ -44,6 +48,9 @@ function View({ hash }: { hash: string }) {
   const progress = useProgress()
   if (hash === 'cuaderno') return <Notebook />
   if (hash === 'proyectos') return <Projects />
+  if (hash === 'arduino') return <Arduino />
+  const mission = findMission(hash)
+  if (mission || hash === FREE) return <Desk key={hash} mission={mission} />
   const model = findModel(hash)
   if (model) return <Model key={hash} model={model} />
   const isSheet = hash.startsWith('hoja-')
@@ -78,6 +85,7 @@ export function App() {
         <nav aria-label="Secciones">
           {link('aprende', 'aprende', 'Aprende')}
           {link('repara', DEVICES[0].id, 'Repara')}
+          {link('arduino', 'arduino', 'Arduino')}
           {link('proyectos', 'proyectos', 'Proyectos')}
           {link('cuaderno', 'cuaderno', 'Cuaderno')}
         </nav>

@@ -2,7 +2,8 @@
 
 Escribe en src/assets/modelos `<id>.bin` (malla comprimida con gzip) y las caras de sus placas `<id>-<n>.webp`.
 El .bin es: tamaño de la cabecera (uint32), cabecera JSON y, uno tras otro, los datos de cada malla.
-Lo lee src/ui/scene.ts. Las piezas son las que cada aparato marca con `with piece('...')`.
+Lo lee src/ui/scene.ts. Las piezas son las que cada aparato marca con `with piece('...')`
+y los puntos con nombre, los que deja con `f.mark('...')`.
 """
 import gzip
 import importlib
@@ -87,7 +88,7 @@ def main(name):
         blob += idx.astype('<u4').tobytes()
         total += len(idx) // 3
         meshes.append({'piece': piece, 'face': face, 'vertices': v, 'indices': len(idx)})
-    head = json.dumps({'min': [round(float(x), 3) for x in lo], 'size': [round(float(x), 3) for x in size], 'palette': palette, 'meshes': meshes}, separators=(',', ':')).encode()
+    head = json.dumps({'min': [round(float(x), 3) for x in lo], 'size': [round(float(x), 3) for x in size], 'palette': palette, 'meshes': meshes, 'marks': kit.MARKS}, separators=(',', ':')).encode()
     os.makedirs(OUT, exist_ok=True)
     with open(f'{OUT}/{name}.bin', 'wb') as f:
         f.write(gzip.compress(struct.pack('<I', len(head)) + head + blob, 9, mtime=0))

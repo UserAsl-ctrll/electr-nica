@@ -1,0 +1,30 @@
+import type { Model } from './types'
+
+export const uno: Model = {
+  id: 'uno',
+  name: 'Arduino Uno',
+  back: 'arduino',
+  base: 'placa',
+  pieces: [
+    { id: 'placa', name: 'Placa', what: 'Una lámina de fibra con caminos de cobre por las dos caras. Lleva cada patilla del chip hasta el borde, donde puedas enchufar un cable.', clue: '¿Qué pieza lleva cada patilla del chip hasta el borde?' },
+    { id: 'usb', name: 'Conector USB', needs: ['placa'], lesson: 'corriente', what: 'La boca de la placa. Por aquí entran 5 voltios para alimentarla y también tu programa. Es el modelo cuadrado, el de las impresoras, porque aguanta mil enchufes.', clue: '¿Por dónde entra tu programa?' },
+    { id: 'jack', name: 'Enchufe de corriente', needs: ['placa'], lesson: 'voltaje', what: 'Para que funcione sin ordenador, con un cargador de 7 a 12 voltios. El pincho del centro es el positivo.', clue: 'Quieres dejarla funcionando lejos del ordenador. ¿Dónde enchufas el cargador?' },
+    { id: 'diodo', name: 'Diodo de protección', needs: ['placa'], lesson: 'diodo', what: 'Una puerta de un solo sentido junto al enchufe. Si conectas un cargador con los polos cambiados, no deja pasar nada y salva la placa.', clue: 'Alguien enchufa un cargador con la polaridad cambiada. ¿Quién salva la placa?' },
+    { id: 'regulador', name: 'Regulador de 5 V', needs: ['placa'], lesson: 'regulador', what: 'Convierte los 9 o 12 voltios del cargador en 5 exactos. Lo que sobra lo tira en calor: con 12 V y 200 mA, son 1,4 vatios, y ya quema al tocarlo.', clue: 'Con un cargador de 12 V, ¿qué pieza se calienta más?' },
+    { id: 'condensadores', name: 'Condensadores de 47 µF', needs: ['placa'], lesson: 'condensador', what: 'Dos cubos de reserva, uno antes y otro después del regulador. Tapan los baches cuando algo pide corriente de golpe.', clue: '¿Quién tapa los baches de tensión cuando algo pide corriente de golpe?' },
+    { id: 'regulador33', name: 'Regulador de 3,3 V', needs: ['placa'], lesson: 'regulador', what: 'Da la salida de 3,3 voltios para sensores delicados. Es diminuto: 150 mA y ni uno más.' },
+    { id: 'fusible', name: 'Fusible que se cura solo', needs: ['placa'], lesson: 'resistencia', what: 'Protege el USB de tu ordenador. Si haces un cortocircuito, se calienta, su resistencia sube muchísimo y corta. Al enfriarse vuelve a dejar pasar.', clue: 'Unes 5 V con GND sin querer. ¿Quién protege el puerto USB de tu ordenador?' },
+    { id: 'chip-usb', name: 'Chip del USB', needs: ['placa'], lesson: 'binario', what: 'El traductor. Tu ordenador habla USB y el chip principal, no. Este segundo procesador pasa los mensajes de un idioma al otro.', clue: 'El chip principal no entiende el USB. ¿Quién le traduce?' },
+    { id: 'cristal', name: 'Cristal de 16 MHz', needs: ['placa'], lesson: 'ondas', what: 'Una lámina de cuarzo que vibra 16 millones de veces por segundo, siempre igual. Marca el paso: a cada latido, el chip hace una operación.', clue: '¿Quién marca el paso, 16 millones de veces por segundo?' },
+    { id: 'zocalo', name: 'Zócalo del chip', needs: ['placa'], what: 'El chip no está soldado: está enchufado aquí. Si lo quemas, haces palanca con un destornillador, lo sacas y pones otro de tres euros.' },
+    { id: 'chip', name: 'Chip principal, ATmega328P', needs: ['zocalo'], lesson: 'cpu', what: 'El cerebro: aquí vive y se ejecuta tu programa. Dentro hay procesador, 32 kB para el programa, 2 kB de memoria para tus variables, un medidor de tensión y tres relojes.', clue: '¿Dónde se ejecuta tu programa?' },
+    { id: 'reset', name: 'Botón de reinicio', needs: ['placa'], what: 'Vuelve a empezar el programa desde la primera línea de setup(). No borra nada: el programa sigue guardado.', clue: 'Quieres que el programa empiece otra vez desde el principio. ¿Qué aprietas?' },
+    { id: 'led-on', name: 'LED de encendido', needs: ['placa'], lesson: 'led', what: 'Luce si hay 5 voltios en la placa. Si se apaga al conectar un cable, ese cable está haciendo un cortocircuito: quítalo.', clue: 'Conectas un cable y se apaga esta luz. Es que hay un cortocircuito. ¿Qué luz es?' },
+    { id: 'led-l', name: 'LED «L»', needs: ['placa'], lesson: 'led', what: 'Está unido a la patilla 13. Con él puedes probar la placa sin conectar nada: enciende la 13 y se enciende.', clue: '¿Qué puedes hacer parpadear sin conectar ni un cable?' },
+    { id: 'leds-datos', name: 'LED de datos, TX y RX', needs: ['placa'], lesson: 'binario', what: 'Parpadean cuando viajan datos por el USB. Al cargar un programa se vuelven locos: es buena señal.' },
+    { id: 'icsp', name: 'Conector ICSP', needs: ['placa'], what: 'La puerta de servicio. Permite grabar el chip sin pasar por el USB, por ejemplo si has cambiado el chip por uno nuevo y vacío.' },
+    { id: 'tira-digital', name: 'Tiras digitales', needs: ['placa'], lesson: 'puerta', what: 'Las patillas 0 a 13. Cada una puede mandar 5 o 0 voltios, o escuchar si le llegan 5 o 0. Las que llevan ~ también regulan.', clue: '¿Dónde conectas un LED que quieres regular?' },
+    { id: 'tira-potencia', name: 'Tira de alimentación', needs: ['placa'], lesson: 'voltaje', what: 'De aquí sacas corriente para tus piezas: 5 V, 3,3 V y GND, que es la vuelta. También VIN, por donde puede entrar.', clue: 'Tu sensor necesita corriente. ¿De qué tira la sacas?' },
+    { id: 'tira-analogica', name: 'Tira analógica', needs: ['placa'], lesson: 'divisor', what: 'Las patillas A0 a A5. Miden cualquier tensión entre 0 y 5 voltios, no solo sí o no. Son los oídos finos de la placa.', clue: 'Un sensor da 2,3 voltios y quieres saber cuántos exactamente. ¿Dónde lo conectas?' },
+  ],
+}

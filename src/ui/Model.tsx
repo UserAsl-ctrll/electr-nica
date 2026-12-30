@@ -19,13 +19,12 @@ const NONE: ReadonlySet<string> = new Set()
 const ROUND = 8
 
 export function Model({ model }: { model: Data }) {
-  const device = DEVICES.find((d) => d.id === model.id)!
+  const device = DEVICES.find((d) => d.id === model.id)
   const key = modelKey(model.id)
   const byId = useMemo(() => new Map(model.pieces.map((p) => [p.id, p])), [model])
   const all = useMemo(() => teardown(model), [model])
 
   const box = useRef<HTMLDivElement>(null)
-  const tag = useRef<HTMLDivElement>(null)
   const scene = useRef<Scene3D | null>(null)
   const [ready, setReady] = useState<'cargando' | 'sí' | 'no'>('cargando')
   const [mode, setMode] = useState<Mode>('mirar')
@@ -36,6 +35,7 @@ export function Model({ model }: { model: Data }) {
   /** Hueco que se ha pedido ver. */
   const [shown, setShown] = useState<string | null>(null)
   const [quiz, setQuiz] = useState<{ asks: Piece[]; at: number; right: number; missed: boolean }>({ asks: [], at: 0, right: 0, missed: false })
+  const [named, setNamed] = useState(false)
   const since = useRef(0)
   const [result, setResult] = useState<{ seconds: number; errors: number } | null>(null)
 
@@ -117,10 +117,7 @@ export function Model({ model }: { model: Data }) {
   useEffect(() => {
     let alive = true
     import('./scene')
-      .then(({ openScene }) => openScene(box.current!, model, {
-        tap: (h) => tapNow.current(h),
-        label: (_, x, y, visible) => { if (tag.current) tag.current.style.cssText = visible ? `transform: translate(${x}px, ${y}px)` : 'display: none' },
-      }))
+      .then(({ openScene }) => openScene(box.current!, model, (h) => tapNow.current(h)))
       .then((s) => {
         if (!alive) return s.dispose()
         scene.current = s
@@ -141,6 +138,8 @@ export function Model({ model }: { model: Data }) {
   useEffect(() => scene.current?.setOff(off, ghosts), [off, ghosts, ready])
   useEffect(() => scene.current?.select(sel, mode === 'mirar' && !!sel && !off.has(sel)), [sel, mode, off, ready])
 
+  useEffect(() => scene.current?.names(named && mode !== 'buscar'), [named, mode, ready])
+
   const asking = quiz.asks[quiz.at]
   const best = getEntry(key)?.model
   const practice = piece?.practice ? findPractice(piece.practice) : undefined
@@ -152,20 +151,25 @@ export function Model({ model }: { model: Data }) {
   return (
     <main className="model" data-device={model.id}>
       <div className="view">
-        <div ref={box} className="canvas" role="img" aria-label={`${device.name} en 3D`} />
+        <div ref={box} className="canvas" role="img" aria-label={`${model.name} en 3D`} />
         {ready !== 'sí' && (
           <div className="loading">
-            <img src={devicePhoto(model.id)} width={1600} height={1240} alt="" />
+            {device && <img src={devicePhoto(device.id)} width={1600} height={1240} alt="" />}
             <p>{ready === 'no' ? 'Este navegador no puede mostrar 3D. Actualízalo o prueba en otro.' : 'Cargando el modelo…'}</p>
           </div>
         )}
-        {piece && <div ref={tag} className="pin"><b>{piece.name}</b></div>}
-        <button type="button" className="btn whole" onClick={() => { setSel(null); scene.current?.focus(null) }}>Verlo entero</button>
+        <div className="looks" role="group" aria-label="Desde dónde mirar">
+          <button type="button" onClick={() => { setSel(null); scene.current?.focus(null) }}>Entero</button>
+          <button type="button" onClick={() => scene.current?.look('arriba')}>Arriba</button>
+          <button type="button" onClick={() => scene.current?.look('abajo')}>Abajo</button>
+          <button type="button" onClick={() => scene.current?.look('frente')}>Frente</button>
+          {mode !== 'buscar' && <button type="button" aria-pressed={named} onClick={() => setNamed(!named)}>Nombres</button>}
+        </div>
       </div>
 
       <aside className="bench">
         <header>
-          <a className="back" href={`#${model.id}`}>{device.name}</a>
+          <a className="back" href={`#${model.back}`}>{model.name}</a>
           <div className="segment" role="group" aria-label="Qué quieres hacer">
             {MODES.map(([m, name]) => <button key={m} type="button" aria-pressed={mode === m} onClick={() => start(m)}>{name}</button>)}
           </div>
@@ -173,7 +177,7 @@ export function Model({ model }: { model: Data }) {
 
         {mode === 'mirar' && !piece && (
           <section>
-            <h1>{device.name}</h1>
+            <h1>{model.name}</h1>
             <p>Gíralo con el dedo. Toca una pieza para saber qué es y quítala para ver lo que hay debajo.</p>
             <div className="row">
               <button type="button" className="btn strong" disabled={off.size === all.length} onClick={() => setOff(new Set(all))}>Desmontarlo entero</button>

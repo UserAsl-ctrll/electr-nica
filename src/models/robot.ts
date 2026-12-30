@@ -6,6 +6,8 @@ const masc = (word: string) => (word === 'izquierda' ? 'izquierdo' : 'derecho')
 
 export const robot: Model = {
   id: 'robot',
+  name: 'Robot rastreador',
+  back: 'robot',
   base: 'chasis',
   pieces: [
     { id: 'chasis', name: 'Chasis', what: 'El esqueleto. Una plancha de aluminio donde se atornilla todo lo demás. Si se dobla, las ruedas dejan de ir rectas.', clue: 'Toca la pieza a la que se atornilla todo.' },

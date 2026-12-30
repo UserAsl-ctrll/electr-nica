@@ -39,6 +39,7 @@ No hay servidor, cuentas ni base de datos. El progreso se guarda en el navegador
 | `src/practices` | El contenido: un archivo por aparato, solo datos | `circuit` |
 | `src/lessons` | Los temas: un archivo por etapa, solo datos. `logic.ts` tiene las máquinas de los experimentos (sumador, CPU, GPU, oblea) | `circuit`, `practices` |
 | `src/projects.ts` | Los encargos de la mesa libre y su cajón de piezas | `practices` |
+| `src/arduino` | Arduino: compilador, circuito de la mesa, piezas, montajes y ficha. Sin pantalla | `src/engine` |
 | `src/models` | Los aparatos en 3D: qué es cada pieza y en qué orden se monta, solo datos | nada |
 | `src/progress` | Cuaderno, proyectos y repasos | `circuit` |
 | `src/ui` | React: portada, banco, osciloscopio, hoja de montaje | todo lo anterior |
@@ -96,7 +97,15 @@ El mismo modelo de Python del que salen las fotos da también el que se gira y s
 2. `cd render && python modelo.py <aparato>`: escribe `src/assets/modelos/<aparato>.bin` (malla ligera comprimida) y las caras de sus placas. Avisa si algo no pertenece a ninguna pieza.
 3. En `src/models/<aparato>.ts`, explica cada pieza en orden de montaje: qué hace, en qué se apoya (`needs`), sobre qué va (`on`) y qué lección o práctica le toca. Añádelo a `src/models/index.ts`.
 
-`test/models.test.ts` comprueba que las piezas del modelo y las explicadas son las mismas, que se desmonta y se monta entero en ese orden y que no pesa demasiado. `src/ui/scene.ts` es lo único que conoce Three.js; se descarga solo al abrir el 3D y dibuja únicamente cuando algo se mueve, para no gastar batería.
+`test/models.test.ts` comprueba que las piezas del modelo y las explicadas son las mismas, que se desmonta y se monta entero en ese orden y que no pesa demasiado. `src/ui/stage.ts` (escena común), `scene.ts` (desmontar) y `table3d.ts` (mesa) son lo único que conoce Three.js; se descarga solo al abrir el 3D y dibuja únicamente cuando algo se mueve, para no gastar batería.
+
+## Arduino
+
+No hay animaciones grabadas: el programa que se escribe se compila (`compile.ts`), se ejecuta (`vm.ts`) y sus patillas entran en el mismo simulador de circuitos que usan las reparaciones (`table.ts`). Si un LED va sin resistencia, se quema porque la corriente calculada pasa de su límite.
+
+- **Añadir un montaje:** una entrada en `src/arduino/missions.ts`: piezas, cables con su porqué, programa, metas medibles, un reto y una manera de romperlo. `test/mesa.test.ts` lo cablea, lo enciende y comprueba que se cumple, que el reto tiene solución y qué pieza se quema.
+- **Añadir una pieza a la mesa:** su circuito en `src/arduino/kit.ts` y su modelo en `render/mesa.py`, con un `mark` por pata. `test/bench.test.ts` avisa si falta alguno.
+- **Lo que el lenguaje no admite** (clases propias, punteros, `struct`) da un error en español en su línea, no un resultado falso.
 
 ## Android
 

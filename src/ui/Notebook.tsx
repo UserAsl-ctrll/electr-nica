@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { LESSONS, lessonKey, STAGES } from '../lessons'
 import { DEVICES, PRACTICES } from '../practices'
+import { MISSIONS } from '../arduino/missions'
 import { isDue, statusOf, useProgress } from '../progress/store'
 import { Exam } from './Exam'
 
@@ -43,6 +44,12 @@ export function Notebook() {
             {s.lessons.map((l) => <a key={l.id} href={`#${lessonKey(l.id)}`} className={learned(l.id) ? 'lit' : ''}>{learned(l.id) && '✓ '}{l.title}</a>)}
           </p>
         ))}
+      </section>
+      <section className="ledger">
+        <h2><a href="#arduino">Montajes de Arduino: {MISSIONS.filter((m) => progress[m.id]?.table?.done).length} de {MISSIONS.length}</a></h2>
+        <p className="themes">
+          {MISSIONS.map((m) => <a key={m.id} href={`#${m.id}`} className={progress[m.id]?.table?.done ? 'lit' : ''}>{progress[m.id]?.table?.done && '✓ '}{m.title}</a>)}
+        </p>
       </section>
       {DEVICES.map((d) => (
         <section key={d.id} data-device={d.id} className="ledger">

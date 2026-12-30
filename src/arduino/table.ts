@@ -151,6 +151,8 @@ export class Table {
   /** Corriente que da la placa por su línea de 5 V, en amperios. */
   get usb() { return this.live.i(this.fuseAt) }
   get blown() { return this.fuse.r > 1 }
+  /** Línea del programa que se está ejecutando. */
+  get line() { return this.vm?.line ?? 0 }
   knob(id: string) { return this.knobs[id] }
   turn(id: string, k: number) {
     this.knobs[id] = k

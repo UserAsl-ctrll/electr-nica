@@ -1,9 +1,9 @@
-import type { DeviceId } from '../practices/types'
 import { robot } from './robot'
 import type { Model, Piece } from './types'
+import { uno } from './uno'
 
 /** Añadir un aparato: `with piece(...)` en su modelo de `render/`, `python modelo.py <id>` y su entrada aquí. */
-export const MODELS: Partial<Record<DeviceId, Model>> = { robot }
+export const MODELS: Record<string, Model> = { robot, uno }
 export const modelKey = (id: string) => `desmonta-${id}`
 export const findModel = (hash: string) => Object.values(MODELS).find((m) => modelKey(m.id) === hash)
 

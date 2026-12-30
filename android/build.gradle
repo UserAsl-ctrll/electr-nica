@@ -12,7 +12,7 @@ android {
         applicationId 'app.destripa'
         minSdk 26
         targetSdk 36
-        versionCode 6
+        versionCode = 7
         versionName '1.4.0'
     }
     // La web compilada (npm run build) viaja dentro de la app.

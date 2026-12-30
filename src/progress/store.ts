@@ -1,5 +1,6 @@
 /** Cuaderno del alumno. Vive en el navegador; sin servidor y sin cuentas. */
 import { useSyncExternalStore } from 'react'
+import type { PartSpec } from '../arduino/kit'
 import type { Check, Circuit } from '../circuit/types'
 
 /** Un proyecto del alumno: la mesa libre que él ha abierto. */
@@ -25,6 +26,17 @@ export interface Entry {
   project?: Project
   /** Mejores marcas con el aparato en 3D. */
   model?: { built?: Built; found?: number }
+  table?: TableEntry
+}
+
+/** Un montaje de la mesa de Arduino: cómo se dejó y qué se ha conseguido con él. */
+export interface TableEntry {
+  parts?: PartSpec[]
+  wires?: [string, string][]
+  code?: string
+  /** Fechas en las que se cumplieron los objetivos y el reto. */
+  done?: string
+  dared?: string
 }
 
 export interface Built {
@@ -83,6 +95,8 @@ export const recordModel = (id: string, m: { built?: Built; found?: number }) =>
   update(id, ({ model: old = {} }) => ({
     model: { built: m.built && better(m.built, old.built) ? m.built : old.built, found: Math.max(m.found ?? 0, old.found ?? 0) },
   }))
+
+export const recordTable = (id: string, change: TableEntry) => update(id, (e) => ({ table: { ...e.table, ...change } }))
 
 export function createProject(project: Project): string {
   const id = `proyecto-${Date.now().toString(36)}`

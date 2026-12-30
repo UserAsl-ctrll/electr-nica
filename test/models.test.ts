@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest'
 import { findLesson, lessonKey } from '../src/lessons'
 import { blocking, missing, MODELS, teardown } from '../src/models'
 import { findPractice } from '../src/practices'
-import { decode } from '../src/ui/scene'
+import { decode } from '../src/ui/stage'
 
 describe.each(Object.values(MODELS))('modelo 3D: $id', (m) => {
   const file = `src/assets/modelos/${m.id}.bin`
