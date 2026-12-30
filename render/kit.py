@@ -341,11 +341,13 @@ class Frame:
         return self.lathe([(0, 0), *low, *arc, (0, h)], mat, x, y, z, seg, axis)
 
     def blob(self, w, d, h, mat, x=0, y=0, z=0):
+        n = 10 if LIGHT and max(w, d) < 4 else 20
+
         def build():
             bm = bmesh.new()
-            bmesh.ops.create_uvsphere(bm, u_segments=10 if LIGHT else 20, v_segments=6 if LIGHT else 12, radius=0.5)
+            bmesh.ops.create_uvsphere(bm, u_segments=n, v_segments=n * 3 // 5, radius=0.5)
             return _finish(bm, 180)
-        return self.put(_cached(('blob',), build), mat, x, y, z, scale=(w, d, h * 2))
+        return self.put(_cached(('blob', n), build), mat, x, y, z, scale=(w, d, h * 2))
 
     def tube(self, pts, r, mat, closed=False, res=10):
         """Cable: pasa suavemente por todos los puntos."""
