@@ -26,8 +26,12 @@ export function waveAvg(w: Wave): number {
   return w.lo + (w.hi - w.lo) * w.duty
 }
 
-/** Resuelve A·x = b (A por filas, se destruye). Devuelve falso si es singular. */
+/**
+ * Resuelve A·x = b (A por filas, se destruye). Devuelve falso si es singular.
+ * En un circuito cada nodo toca a pocos vecinos: solo se opera con las columnas que no son cero.
+ */
 function luSolve(A: Float64Array, b: Float64Array, n: number): boolean {
+  const cols = new Int32Array(n)
   for (let c = 0; c < n; c++) {
     let p = c
     for (let r = c + 1; r < n; r++) if (Math.abs(A[r * n + c]) > Math.abs(A[p * n + c])) p = r
@@ -43,10 +47,12 @@ function luSolve(A: Float64Array, b: Float64Array, n: number): boolean {
       b[c] = b[p]
       b[p] = tmp
     }
+    let used = 0
+    for (let j = c + 1; j < n; j++) if (A[c * n + j] !== 0) cols[used++] = j
     for (let r = c + 1; r < n; r++) {
+      if (A[r * n + c] === 0) continue
       const f = A[r * n + c] / A[c * n + c]
-      if (f === 0) continue
-      for (let j = c + 1; j < n; j++) A[r * n + j] -= f * A[c * n + j]
+      for (let k = 0; k < used; k++) A[r * n + cols[k]] -= f * A[c * n + cols[k]]
       b[r] -= f * b[c]
     }
   }
@@ -131,7 +137,8 @@ function switchG(vc: number, d: Extract<Device, { k: 'S' }>): [g: number, slope:
 
 const hasBranch = (d: Device) => d.k === 'V' || d.k === 'L' || d.k === 'OA'
 
-export function solve(devices: Device[], nodes: number, tran?: Transient, before?: BeforeStep): Solution {
+/** Lo común a todas las simulaciones: plantea las ecuaciones de un circuito y las resuelve en un instante. */
+function machine(devices: Device[], nodes: number) {
   // Incógnitas: tensiones de los nodos 1..nodes-1 y corrientes de las ramas V, L y OA.
   const nv = nodes - 1
   const branch = new Int32Array(devices.length).fill(-1)
@@ -357,34 +364,33 @@ export function solve(devices: Device[], nodes: number, tran?: Transient, before
     return { x, ok }
   }
 
-  const frames: Float64Array[] = []
-  let ok = true
-  const t = new Float64Array(tran ? tran.steps + 1 : 1)
+  /** Avanza un paso; si no converge lo parte por la mitad. */
+  const advance = (from: Float64Array, t0: number, h: number, depth: number, prev2?: Float64Array): Float64Array | null => {
+    const next = from.slice()
+    if (newton(next, { t: t0 + h, dt: h, prev: from, prev2, gain: 1 })) return next
+    if (depth === 0) return null
+    const mid = advance(from, t0, h / 2, depth - 1)
+    return mid && advance(mid, t0 + h / 2, h / 2, depth - 1)
+  }
 
-  const v = (n: number, k: number) => (n === 0 ? 0 : frames[k][n - 1])
-
-  function i(j: number, k: number): number {
+  /** Corriente del dispositivo j. `cap`: la de un condensador, que depende de las muestras anteriores. */
+  function currentOf(j: number, x: Float64Array, t: number, cap: (vd: (f: Float64Array) => number, c: number) => number): number {
     const d = devices[j]
-    const x = frames[k]
     const vd = at(x, d.n[0]) - at(x, d.n[1])
     switch (d.k) {
       case 'R':
         return vd / d.r
-      case 'C': {
-        if (k === 0) return 0
-        const past = (j: number) => at(frames[j], d.n[0]) - at(frames[j], d.n[1])
-        const dv = k > 1 ? 1.5 * vd - 2 * past(k - 1) + 0.5 * past(k - 2) : vd - past(k - 1)
-        return (d.c * dv) / (t[k] - t[k - 1])
-      }
+      case 'C':
+        return cap((f) => at(f, d.n[0]) - at(f, d.n[1]), d.c)
       case 'V':
       case 'L':
         return x[branch[j]]
       case 'OA':
         return -x[branch[j]] // corriente que entrega la salida
       case 'I':
-        return waveAt(d.wave, t[k])
+        return waveAt(d.wave, t)
       case 'SINK':
-        return waveAt(d.wave, t[k]) * sinkFactor(vd)
+        return waveAt(d.wave, t) * sinkFactor(vd)
       case 'F':
         return d.i * dryFactor(vd)
       case 'S':
@@ -405,6 +411,23 @@ export function solve(devices: Device[], nodes: number, tran?: Transient, before
     }
   }
 
+  return { size, at, rest, advance, currentOf }
+}
+
+export function solve(devices: Device[], nodes: number, tran?: Transient, before?: BeforeStep): Solution {
+  const { size, at, rest, advance, currentOf } = machine(devices, nodes)
+  const frames: Float64Array[] = []
+  let ok = true
+  const t = new Float64Array(tran ? tran.steps + 1 : 1)
+
+  const v = (n: number, k: number) => at(frames[k], n)
+  const i = (j: number, k: number) =>
+    currentOf(j, frames[k], t[k], (vd, c) => {
+      if (k === 0) return 0
+      const dv = k > 1 ? 1.5 * vd(frames[k]) - 2 * vd(frames[k - 1]) + 0.5 * vd(frames[k - 2]) : vd(frames[k]) - vd(frames[k - 1])
+      return (c * dv) / (t[k] - t[k - 1])
+    })
+
   if (!tran) {
     const r = rest(0, 'op')
     frames.push(r.x)
@@ -420,14 +443,6 @@ export function solve(devices: Device[], nodes: number, tran?: Transient, before
     }
     frames.push(x)
 
-    /** Avanza un paso; si no converge lo parte por la mitad. */
-    const advance = (from: Float64Array, t0: number, h: number, depth: number, prev2?: Float64Array): Float64Array | null => {
-      const next = from.slice()
-      if (newton(next, { t: t0 + h, dt: h, prev: from, prev2, gain: 1 })) return next
-      if (depth === 0) return null
-      const mid = advance(from, t0, h / 2, depth - 1)
-      return mid && advance(mid, t0 + h / 2, h / 2, depth - 1)
-    }
     for (let k = 1; k <= tran.steps; k++) {
       t[k] = k * dt
       before?.(k, v, i)
@@ -443,4 +458,39 @@ export function solve(devices: Device[], nodes: number, tran?: Transient, before
   }
 
   return { t, v, i, ok }
+}
+
+/** Un circuito encendido, sin final previsto: se avanza a pasos y entre uno y otro se pueden mover sus valores. */
+export interface Live {
+  /** Avanza `h` segundos. Falso si no hay solución. */
+  step: (h: number) => boolean
+  v: (node: number) => number
+  /** Corriente que entra por el primer terminal del dispositivo. */
+  i: (device: number) => number
+  /** Todas las incógnitas, para guardar un instante y volver a él. */
+  state: () => Float64Array
+  restore: (x: Float64Array) => void
+}
+
+export function live(devices: Device[], nodes: number): Live {
+  const { size, at, advance, currentOf } = machine(devices, nodes)
+  let x = new Float64Array(size)
+  let last = x
+  let dt = 1
+  return {
+    step(h) {
+      const next = advance(x, 0, h, 8)
+      if (!next) return false
+      last = x
+      dt = h
+      x = next as Float64Array<ArrayBuffer>
+      return true
+    },
+    v: (n) => at(x, n),
+    i: (j) => currentOf(j, x, 0, (vd, c) => (c * (vd(x) - vd(last))) / dt),
+    state: () => x,
+    restore(y) {
+      last = x = y as Float64Array<ArrayBuffer>
+    },
+  }
 }

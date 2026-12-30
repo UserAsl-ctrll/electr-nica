@@ -1,0 +1,30 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`cada avería rompe justo lo que tiene que romper 1`] = `
+{
+  "mesa-aparcar": [],
+  "mesa-brillo": [],
+  "mesa-esquiva": [
+    "uno: La patilla D5 da 106 mA y aguanta 40 mA: se ha quemado.",
+  ],
+  "mesa-luz": [
+    "D1: Pasan 368 mA y aguanta 20 mA: se ha quemado. Le falta una resistencia en serie.",
+  ],
+  "mesa-motor": [
+    "Q1: Al cortar la corriente del motor aparece un pico de más de 46 V y aguanta 40: se ha perforado. Le falta un diodo en paralelo con el motor.",
+  ],
+  "mesa-noche": [],
+  "mesa-parpadeo": [
+    "uno: La patilla D8 da 195 mA y aguanta 40 mA: se ha quemado.",
+  ],
+  "mesa-pulsador": [],
+  "mesa-semaforo": [],
+  "mesa-servo": [
+    "V1: Tiene la alimentación al revés: se ha quemado la electrónica de dentro.",
+  ],
+  "mesa-termometro": [
+    "T1: Está conectado al revés: se calienta y se rompe en segundos.",
+  ],
+  "mesa-timbre": [],
+}
+`;
